@@ -10,6 +10,8 @@ const menuToggle = document.querySelector("[data-menu-toggle]");
 const openButtons = document.querySelectorAll("[data-open-projects]");
 const closeButton = document.querySelector("[data-close-projects]");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const touchVisualMode = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+const mobileWorkMode = window.matchMedia("(max-width: 1024px), (hover: none) and (pointer: coarse)").matches;
 
 let targetX = 0;
 let targetY = 0;
@@ -23,6 +25,7 @@ let lastPointerY = window.innerHeight * 0.5;
 
 const updateLookTarget = (event) => {
   if (reduceMotion) return;
+  if (touchVisualMode && event.pointerType && event.pointerType !== "mouse") return;
 
   const x = event.clientX / window.innerWidth - 0.5;
   const y = event.clientY / window.innerHeight - 0.5;
@@ -73,6 +76,8 @@ const createMixField = () => {
   let height = 0;
   let ratio = 1;
   let lastTime = performance.now();
+  let lastAutoTrailTime = performance.now();
+  const autoSeed = Math.random() * Math.PI * 2;
 
   const colors = [
     [91, 197, 230],
@@ -135,11 +140,40 @@ const createMixField = () => {
     ];
 
     ambient.forEach((blob) => {
-      const x = width * blob.x + Math.sin(time * 0.00068 + blob.phase) * width * 0.075;
-      const y = height * blob.y + Math.cos(time * 0.00058 + blob.phase) * height * 0.075;
-      const radius = Math.min(width, height) * (blob.r + Math.sin(time * 0.0005 + blob.phase) * 0.035);
-      drawGradientBlob(x, y, radius, blob.color, 0.26);
+      const mobileBoost = touchVisualMode ? 1.58 : 1;
+      const x = width * blob.x + Math.sin(time * 0.00086 + blob.phase) * width * (touchVisualMode ? 0.18 : 0.075);
+      const y = height * blob.y + Math.cos(time * 0.00074 + blob.phase) * height * (touchVisualMode ? 0.16 : 0.075);
+      const radius = Math.min(width, height) * (blob.r + Math.sin(time * 0.00072 + blob.phase) * (touchVisualMode ? 0.075 : 0.035));
+      drawGradientBlob(x, y, radius, blob.color, 0.26 * mobileBoost);
     });
+
+    if (touchVisualMode && time - lastAutoTrailTime > 400) {
+      const phase = time * 0.00078 + autoSeed;
+      const x = width * (0.5 + Math.sin(phase) * 0.46 + Math.sin(phase * 0.43) * 0.13);
+      const y = height * (0.52 + Math.cos(phase * 0.82) * 0.39 + Math.sin(phase * 0.31) * 0.11);
+      const previousX = width * (0.5 + Math.sin(phase - 0.72) * 0.46);
+      const previousY = height * (0.52 + Math.cos((phase - 0.72) * 0.82) * 0.39);
+
+      mixTrails.push({
+        x,
+        y,
+        previousX,
+        previousY,
+        age: 0,
+        life: 4300 + Math.random() * 1400,
+        radius: Math.min(width, height) * (0.62 + Math.random() * 0.18),
+        length: Math.max(220, Math.hypot(x - previousX, y - previousY) * 1.16),
+        angle: Math.atan2(y - previousY || 1, x - previousX || 1),
+        driftX: (Math.random() - 0.5) * 0.42,
+        driftY: (Math.random() - 0.5) * 0.34,
+        colorIndex: Math.floor(Math.random() * 3),
+      });
+
+      lastAutoTrailTime = time;
+      if (mixTrails.length > 58) {
+        mixTrails = mixTrails.slice(-58);
+      }
+    }
 
     context.globalCompositeOperation = "lighter";
     mixTrails = mixTrails.filter((trail) => {
@@ -152,14 +186,14 @@ const createMixField = () => {
       const easeOut = 1 - Math.pow(progress, 2);
       trail.radius *= 1 + progress * 0.0009;
       const radius = trail.radius * (1 + progress * 0.32);
-      const alpha = 0.3 * easeOut;
-      drawGradientWake(trail, colors[trail.colorIndex], alpha, 1);
+      const alpha = (touchVisualMode ? 0.62 : 0.3) * easeOut;
+      drawGradientWake(trail, colors[trail.colorIndex], alpha, touchVisualMode ? 1.42 : 1);
       drawGradientBlob(
         trail.x + Math.cos(trail.angle + Math.PI * 0.55) * radius * 0.18,
         trail.y + Math.sin(trail.angle + Math.PI * 0.55) * radius * 0.18,
         radius * 0.62,
         colors[(trail.colorIndex + 1) % colors.length],
-        alpha * 0.68
+        alpha * (touchVisualMode ? 1 : 0.68)
       );
       return true;
     });
@@ -173,7 +207,13 @@ const createMixField = () => {
 };
 
 const animateLook = () => {
-  const speed = body.classList.contains("is-moving") ? 0.095 : 0.035;
+  if (touchVisualMode && homeSurface && !reduceMotion) {
+    const time = performance.now();
+    targetX = Math.sin(time * 0.00068) * 0.42 + Math.sin(time * 0.00031 + 1.4) * 0.2;
+    targetY = Math.cos(time * 0.00058 + 0.7) * 0.34 + Math.sin(time * 0.00036) * 0.15;
+  }
+
+  const speed = touchVisualMode ? 0.072 : (body.classList.contains("is-moving") ? 0.095 : 0.035);
   currentX += (targetX - currentX) * speed;
   currentY += (targetY - currentY) * speed;
 
@@ -1043,6 +1083,7 @@ const setupWorkSwitcher = () => {
   workSwitcher.addEventListener(
     "wheel",
     (event) => {
+      if (mobileWorkMode) return;
       event.preventDefault();
       window.clearTimeout(wheelReleaseTimer);
       wheelReleaseTimer = window.setTimeout(() => {
@@ -1066,6 +1107,7 @@ const setupWorkSwitcher = () => {
   workSwitcher.addEventListener(
     "touchstart",
     (event) => {
+      if (mobileWorkMode) return;
       const touch = event.touches[0];
       if (!touch) return;
       touchStartX = touch.clientX;
@@ -1081,6 +1123,7 @@ const setupWorkSwitcher = () => {
   workSwitcher.addEventListener(
     "touchmove",
     (event) => {
+      if (mobileWorkMode) return;
       const touch = event.touches[0];
       if (!touch) return;
       touchLastX = touch.clientX;
@@ -1093,6 +1136,7 @@ const setupWorkSwitcher = () => {
   workSwitcher.addEventListener(
     "touchend",
     () => {
+      if (mobileWorkMode) return;
       if (isTransitioning) return;
       const deltaX = touchLastX - touchStartX;
       const deltaY = touchLastY - touchStartY;
@@ -1114,6 +1158,7 @@ const setupWorkSwitcher = () => {
   workSwitcher.addEventListener(
     "pointerdown",
     (event) => {
+      if (mobileWorkMode) return;
       if (event.pointerType === "mouse") return;
       pointerSwipeActive = true;
       pointerStartX = event.clientX;
@@ -1128,6 +1173,7 @@ const setupWorkSwitcher = () => {
   workSwitcher.addEventListener(
     "pointermove",
     (event) => {
+      if (mobileWorkMode) return;
       if (!pointerSwipeActive || event.pointerType === "mouse") return;
       pointerLastX = event.clientX;
       pointerLastY = event.clientY;
@@ -1138,6 +1184,7 @@ const setupWorkSwitcher = () => {
   workSwitcher.addEventListener(
     "pointerup",
     (event) => {
+      if (mobileWorkMode) return;
       if (!pointerSwipeActive || event.pointerType === "mouse") return;
       pointerSwipeActive = false;
       if (isTransitioning) return;
@@ -1162,6 +1209,7 @@ const setupWorkSwitcher = () => {
   workSwitcher.addEventListener(
     "pointercancel",
     () => {
+      if (mobileWorkMode) return;
       pointerSwipeActive = false;
     },
     { passive: true }
@@ -1189,7 +1237,9 @@ const setupWorkSwitcher = () => {
 
   if (mainLink) {
     setupMainReveal();
-    mainLink.addEventListener("pointermove", updateMainReveal, { passive: true });
+    if (!mobileWorkMode) {
+      mainLink.addEventListener("pointermove", updateMainReveal, { passive: true });
+    }
     mainLink.addEventListener("blur", clearRevealLayer);
 
     mainLink.addEventListener("click", (event) => {

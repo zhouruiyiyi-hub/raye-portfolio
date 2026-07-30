@@ -937,17 +937,42 @@ body.is-moving .home-surface::before {
   }
 
   .home-surface::before {
-    opacity: 0.78;
-    animation-duration: 8.4s;
+    opacity: 1;
+    filter: blur(16px) saturate(2.28);
+    animation: mobileMixPool 6.4s ease-in-out infinite alternate;
+  }
+
+  .home-surface::after {
+    opacity: 0.82;
+    filter: blur(12px) saturate(1.62);
+    animation: mobileOpticalMist 5.8s ease-in-out infinite alternate;
+  }
+
+  .glass-reflection {
+    opacity: 0.9;
+    filter: blur(10px) saturate(1.46);
+    animation: mobileOpticalMist 6.2s ease-in-out infinite alternate-reverse;
   }
 
   .chromatic-layer--one {
-    animation-duration: 6.6s;
+    filter: blur(17px) saturate(2.08);
+    animation: mobileFieldBreatheOne 7s ease-in-out infinite alternate;
   }
 
-  .chromatic-layer--two,
+  .chromatic-layer--two {
+    filter: blur(16px) saturate(2);
+    animation: mobileFieldBreatheTwo 6.1s ease-in-out infinite alternate;
+  }
+
   .spectrum-layer {
-    animation-duration: 5.4s;
+    opacity: 0.98;
+    filter: blur(7px) saturate(2.15);
+    animation: mobileSpectrumDrift 7.6s ease-in-out infinite alternate;
+  }
+
+  .mix-canvas {
+    opacity: 1;
+    filter: blur(5px) saturate(2.15);
   }
 }
 
@@ -988,6 +1013,79 @@ body.is-moving .home-surface::before {
 
   to {
     transform: translate3d(2%, -1.5%, 0) scale(1.08);
+  }
+}
+
+@keyframes mobileFieldBreatheOne {
+  0% {
+    transform: translate3d(calc(var(--look-x) - 12%), calc(var(--look-y) - 6%), 0) scale(1.08);
+  }
+
+  48% {
+    transform: translate3d(calc(var(--look-x) + 11%), calc(var(--look-y) + 8%), 0) scale(1.24);
+  }
+
+  100% {
+    transform: translate3d(calc(var(--look-x) - 3%), calc(var(--look-y) + 12%), 0) scale(1.16);
+  }
+}
+
+@keyframes mobileFieldBreatheTwo {
+  0% {
+    transform: translate3d(calc(var(--look-x) * -0.7 + 12%), calc(var(--look-y) * -0.5 + 3%), 0) scale(1.06);
+  }
+
+  52% {
+    transform: translate3d(calc(var(--look-x) * -0.7 - 11%), calc(var(--look-y) * -0.5 + 10%), 0) scale(1.23);
+  }
+
+  100% {
+    transform: translate3d(calc(var(--look-x) * -0.7 + 6%), calc(var(--look-y) * -0.5 - 8%), 0) scale(1.16);
+  }
+}
+
+@keyframes mobileSpectrumDrift {
+  0% {
+    transform: translate3d(calc(var(--look-x) * -0.45 - 9%), calc(var(--look-y) * -0.32 + 5%), 0) scale(1.09) rotate(0.001deg);
+  }
+
+  45% {
+    transform: translate3d(calc(var(--look-x) * -0.45 + 11%), calc(var(--look-y) * -0.32 - 8%), 0) scale(1.22) rotate(0.001deg);
+  }
+
+  100% {
+    transform: translate3d(calc(var(--look-x) * -0.45 + 3%), calc(var(--look-y) * -0.32 + 12%), 0) scale(1.15) rotate(0.001deg);
+  }
+}
+
+@keyframes mobileMixPool {
+  0% {
+    transform: translate3d(-10%, 6%, 0) scale(1.04);
+  }
+
+  55% {
+    transform: translate3d(12%, -10%, 0) scale(1.24);
+  }
+
+  100% {
+    transform: translate3d(-3%, 10%, 0) scale(1.16);
+  }
+}
+
+@keyframes mobileOpticalMist {
+  0% {
+    opacity: 0.56;
+    transform: translate3d(calc(var(--look-x) * -0.55 - 10%), calc(var(--look-y) * -0.35 + 5%), 0) scale(1.04);
+  }
+
+  45% {
+    opacity: 0.9;
+    transform: translate3d(calc(var(--look-x) * -0.55 + 12%), calc(var(--look-y) * -0.35 - 8%), 0) scale(1.16);
+  }
+
+  100% {
+    opacity: 0.72;
+    transform: translate3d(calc(var(--look-x) * -0.55 + 4%), calc(var(--look-y) * -0.35 + 12%), 0) scale(1.1);
   }
 }
 
@@ -2315,6 +2413,28 @@ body.is-contact > .site-footer {
   }
 }
 
+@media (min-width: 781px) and (max-width: 1024px) {
+  .about-view {
+    align-content: start;
+    overflow: auto;
+    padding-bottom: 112px;
+  }
+
+  .about-reading {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+
+  .about-image {
+    order: 1;
+    max-width: 680px;
+  }
+
+  .about-copy {
+    order: 2;
+  }
+}
+
 @media (max-width: 780px) {
   body {
     overflow: auto;
@@ -2412,10 +2532,12 @@ body.is-contact > .site-footer {
   }
 
   .about-copy {
+    order: 2;
     max-width: none;
   }
 
   .about-image {
+    order: 1;
     justify-self: stretch;
     width: 100%;
   }
@@ -2742,7 +2864,7 @@ body.is-contact > .site-footer {
   }
 
   .works-hint::after {
-    content: "swipe to change work";
+    content: "tap previous / next to change work";
     font-size: 13px;
   }
 
