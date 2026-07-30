@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Creative Works - RAYE ZHOU</title>
+    <meta
+      name="description"
+      content="Selected creative works by RAYE ZHOU, arranged as a scrollable project switcher."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="works-page is-entering">
+    <header class="topline works-topline" aria-label="Site navigation">
+      <a class="wordmark" href="index.html" aria-label="RAYE ZHOU home">RAYE ZHOU</a>
+      <nav class="nav-links">
+        <a class="is-current" href="index.html#projects">Projects</a>
+        <a href="index.html#about">About</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+    </header>
+
+    <main class="works-shell" data-work-switcher>
+      <div class="case-light-field works-light-field" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+
+      <a class="case-back works-back" href="index.html#projects" aria-label="Back to project categories">
+        <span aria-hidden="true">&lt;</span>
+        <em>Back</em>
+      </a>
+
+      <p class="works-label">Creative Works</p>
+
+      <div class="works-progress" aria-label="Project position">
+        <span class="works-progress__line" aria-hidden="true"></span>
+        <div class="works-index" data-work-index aria-label="Select a work"></div>
+        <span class="works-progress__range" aria-hidden="true" data-work-range>01 / 06</span>
+        <strong class="sr-only" data-work-counter>01 / 06</strong>
+      </div>
+
+      <section class="work-stage" aria-labelledby="work-title">
+        <div class="work-copy">
+          <h1 id="work-title" data-work-title>Rite of Rain</h1>
+          <p data-work-meta>2025 - kinetic installation / rain-making apparatus</p>
+        </div>
+
+        <div class="work-visual">
+          <button class="work-preview work-preview--previous" type="button" data-work-preview="previous">
+            <span data-preview-label>Previous: Soft Armor</span>
+            <img src="assets/holic/cover.jpg" alt="" data-preview-image />
+          </button>
+
+          <a class="work-main-image" href="project-display.html" data-work-link>
+            <img
+              src="assets/rite-of-rain/cover.jpg"
+              alt="Rite of Rain installation with rain-like glass beads and cast hands inside an acrylic display case."
+              data-work-image
+            />
+          </a>
+
+          <button class="work-preview work-preview--next" type="button" data-work-preview="next">
+            <span data-preview-label>Next: Reflection</span>
+            <img src="assets/reflection/cover1.jpg" alt="" data-preview-image />
+          </button>
+        </div>
+      </section>
+
+      <p class="works-hint">scroll to change work</p>
+      <p class="works-footnote">artist / spatial and display designer</p>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>

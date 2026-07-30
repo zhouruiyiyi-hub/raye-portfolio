@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RAYE ZHOU - Portfolio 2026</title>
+    <meta
+      name="description"
+      content="Portfolio 2026 for RAYE ZHOU, artist and spatial display designer working between material, display and perception."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <script>
+      if (window.location.hash === "#projects") {
+        document.body.classList.add("is-projects", "is-projects-entry");
+      } else if (window.location.hash === "#about") {
+        document.body.classList.add("is-about");
+      } else if (window.location.hash === "#contact") {
+        document.body.classList.add("is-contact");
+      }
+    </script>
+    <main class="site-shell" aria-labelledby="home-title">
+      <header class="topline" aria-label="Site navigation">
+        <a class="wordmark" href="#home" aria-label="Back to home">RAYE ZHOU</a>
+        <nav class="nav-links">
+          <div class="artwork-menu">
+            <button class="nav-trigger" type="button" data-menu-toggle aria-expanded="false">
+              Projects
+            </button>
+            <div class="glass-menu" aria-label="Artwork categories">
+              <div class="glass-menu__group">
+                <a href="personal-works.html">
+                  <span>01</span>
+                  <strong>Creative Works</strong>
+                  <em>Observation / Research / Making</em>
+                </a>
+              </div>
+              <div class="glass-menu__group">
+                <a href="#projects" data-open-projects>
+                  <span>02</span>
+                  <strong>Selected Professional Experience</strong>
+                  <em>Available upon request</em>
+                </a>
+              </div>
+            </div>
+          </div>
+          <a href="#about">About</a>
+          <a href="#contact">Contact</a>
+        </nav>
+      </header>
+
+      <section class="home-view" id="home" data-home-view>
+        <button class="home-surface" type="button" data-open-projects aria-label="Enter the portfolio">
+          <span class="chromatic-layer chromatic-layer--one"></span>
+          <span class="chromatic-layer chromatic-layer--two"></span>
+          <span class="spectrum-layer"></span>
+          <canvas class="mix-canvas" aria-hidden="true"></canvas>
+          <span class="glass-reflection"></span>
+          <span class="paper-layer"></span>
+        </button>
+
+        <div class="home-copy">
+          <h1 id="home-title">Raye Zhou</h1>
+          <p class="statement">
+            <span>A place for</span>
+            <span>unfinished ideas,</span>
+            <span>finished works,</span>
+            <span>and everything between</span>
+          </p>
+        </div>
+
+        <p class="home-footnote">
+          Observation / Research / Making
+        </p>
+      </section>
+
+      <section class="project-view" id="projects" aria-label="Project categories">
+        <div class="project-world" aria-hidden="true"></div>
+
+        <div class="project-intro">
+          <p class="kicker">Projects</p>
+          <p>
+            Creative explorations<br />
+            and selected professional<br />
+            collaborations.
+          </p>
+        </div>
+
+        <div class="category-list">
+          <a class="category-link" href="personal-works.html">
+            <span>01</span>
+            <strong>Creative Works</strong>
+            <em>Observation → Research → Making</em>
+          </a>
+          <a class="category-link" href="#" aria-label="Professional experience, details available upon request">
+            <span>02</span>
+            <strong>Professional Experience</strong>
+            <em>Collaboration → Production → Implementation</em>
+          </a>
+        </div>
+
+        <button class="case-back project-back" type="button" data-close-projects aria-label="Back to landing page">
+          <span aria-hidden="true">&lt;</span>
+          <em>Back</em>
+        </button>
+      </section>
+
+      <section class="about-view" id="about" aria-labelledby="about-title">
+        <div class="about-world" aria-hidden="true"></div>
+
+        <div class="about-heading">
+          <p class="kicker">About</p>
+          <h2 id="about-title">
+            Raye Zhou explores the relationship between<br />
+            people, space, and perception.
+          </h2>
+        </div>
+
+        <div class="about-reading">
+          <div class="about-copy">
+            <p>
+              Graduated from Musashino Art University,<br />
+              Department of Scenography, Display and Fashion Design.
+            </p>
+            <p>
+              Her work includes student research,<br />
+              independent projects,<br />
+              and selected professional collaborations.
+            </p>
+            <p>
+              She is particularly interested in branding,<br />
+              spatial experiences,<br />
+              and the relationship between observation,<br />
+              materials, and perception.
+            </p>
+            <p>
+              This website is an ongoing collection<br />
+              of works, experiments,<br />
+              and ideas.
+            </p>
+
+            <div class="language-list" aria-label="Languages">
+              <p>Languages</p>
+              <span>Chinese (Native)</span>
+              <span>Japanese (Business)</span>
+              <span>English (Working proficiency)</span>
+            </div>
+          </div>
+
+          <figure class="about-image">
+            <img src="assets/about/profile.jpg" alt="Portrait of Raye Zhou." />
+          </figure>
+        </div>
+      </section>
+
+      <section class="contact-view" id="contact" aria-labelledby="contact-title">
+        <div class="contact-world" aria-hidden="true"></div>
+
+        <div class="contact-intro">
+          <p class="kicker">Contact</p>
+          <h2 id="contact-title">
+            For portfolio viewing,<br />
+            collaborations,<br />
+            and professional inquiries.
+          </h2>
+        </div>
+
+        <div class="contact-list" aria-label="Contact links">
+          <button class="contact-item" type="button">
+            <span>01</span>
+            <strong>Email</strong>
+            <em>address to be added</em>
+          </button>
+          <button class="contact-item" type="button">
+            <span>02</span>
+            <strong>Instagram</strong>
+            <em>link to be added</em>
+          </button>
+          <button class="contact-item" type="button">
+            <span>03</span>
+            <strong>LinkedIn</strong>
+            <em>link to be added</em>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
