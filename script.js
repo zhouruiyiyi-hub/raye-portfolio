@@ -372,6 +372,13 @@ const setupPageTransitions = () => {
       if (destination.origin !== window.location.origin) return;
       if (destination.href === window.location.href) return;
 
+      if (destination.pathname === window.location.pathname && destination.hash) {
+        event.preventDefault();
+        window.history.replaceState(null, "", destination.hash);
+        window.dispatchEvent(new Event("hashchange"));
+        return;
+      }
+
       event.preventDefault();
       body.classList.add("is-page-exiting");
       window.setTimeout(() => {
@@ -443,6 +450,17 @@ const setupWorkSwitcher = () => {
   let wheelDelta = 0;
   let wheelGestureLocked = false;
   let wheelReleaseTimer = 0;
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchLastX = 0;
+  let touchLastY = 0;
+  let touchStartedAt = 0;
+  let pointerStartX = 0;
+  let pointerStartY = 0;
+  let pointerLastX = 0;
+  let pointerLastY = 0;
+  let pointerStartedAt = 0;
+  let pointerSwipeActive = false;
   const title = workSwitcher.querySelector("[data-work-title]");
   const meta = workSwitcher.querySelector("[data-work-meta]");
   const counter = workSwitcher.querySelector("[data-work-counter]");
@@ -1045,6 +1063,110 @@ const setupWorkSwitcher = () => {
     { passive: false }
   );
 
+  workSwitcher.addEventListener(
+    "touchstart",
+    (event) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+      touchLastX = touch.clientX;
+      touchLastY = touch.clientY;
+      touchStartedAt = performance.now();
+      updateLookTarget(touch);
+    },
+    { passive: true }
+  );
+
+  workSwitcher.addEventListener(
+    "touchmove",
+    (event) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      touchLastX = touch.clientX;
+      touchLastY = touch.clientY;
+      updateLookTarget(touch);
+    },
+    { passive: true }
+  );
+
+  workSwitcher.addEventListener(
+    "touchend",
+    () => {
+      if (isTransitioning) return;
+      const deltaX = touchLastX - touchStartX;
+      const deltaY = touchLastY - touchStartY;
+      const distanceX = Math.abs(deltaX);
+      const distanceY = Math.abs(deltaY);
+      const elapsed = Math.max(1, performance.now() - touchStartedAt);
+      const velocity = Math.max(distanceX, distanceY) / elapsed;
+
+      if (Math.max(distanceX, distanceY) < 46 && velocity < 0.34) return;
+
+      const direction = distanceY >= distanceX
+        ? (deltaY < 0 ? 1 : -1)
+        : (deltaX < 0 ? 1 : -1);
+      changeWork(direction);
+    },
+    { passive: true }
+  );
+
+  workSwitcher.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.pointerType === "mouse") return;
+      pointerSwipeActive = true;
+      pointerStartX = event.clientX;
+      pointerStartY = event.clientY;
+      pointerLastX = event.clientX;
+      pointerLastY = event.clientY;
+      pointerStartedAt = performance.now();
+    },
+    { passive: true }
+  );
+
+  workSwitcher.addEventListener(
+    "pointermove",
+    (event) => {
+      if (!pointerSwipeActive || event.pointerType === "mouse") return;
+      pointerLastX = event.clientX;
+      pointerLastY = event.clientY;
+    },
+    { passive: true }
+  );
+
+  workSwitcher.addEventListener(
+    "pointerup",
+    (event) => {
+      if (!pointerSwipeActive || event.pointerType === "mouse") return;
+      pointerSwipeActive = false;
+      if (isTransitioning) return;
+
+      const deltaX = pointerLastX - pointerStartX;
+      const deltaY = pointerLastY - pointerStartY;
+      const distanceX = Math.abs(deltaX);
+      const distanceY = Math.abs(deltaY);
+      const elapsed = Math.max(1, performance.now() - pointerStartedAt);
+      const velocity = Math.max(distanceX, distanceY) / elapsed;
+
+      if (Math.max(distanceX, distanceY) < 46 && velocity < 0.34) return;
+
+      const direction = distanceY >= distanceX
+        ? (deltaY < 0 ? 1 : -1)
+        : (deltaX < 0 ? 1 : -1);
+      changeWork(direction);
+    },
+    { passive: true }
+  );
+
+  workSwitcher.addEventListener(
+    "pointercancel",
+    () => {
+      pointerSwipeActive = false;
+    },
+    { passive: true }
+  );
+
   workSwitcher.addEventListener("keydown", (event) => {
     if (event.key === "ArrowDown" || event.key === "PageDown") {
       event.preventDefault();
@@ -1119,6 +1241,7 @@ if (closeButton) {
 }
 
 window.addEventListener("pointermove", updateLookTarget, { passive: true });
+window.addEventListener("pointerdown", updateLookTarget, { passive: true });
 
 if (window.location.hash === "#projects") {
   body.classList.add("is-projects");
@@ -1150,3 +1273,15 @@ setupCaseReveals();
 setupCaseNavigation();
 setupPageTransitions();
 setupWorkSwitcher();
+
+document.querySelectorAll("[data-back-top]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (body.classList.contains("case-page") || body.classList.contains("works-page")) {
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      return;
+    }
+    showHome();
+    window.history.replaceState(null, "", "#home");
+  });
+});

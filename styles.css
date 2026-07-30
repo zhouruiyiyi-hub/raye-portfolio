@@ -931,6 +931,26 @@ body.is-moving .home-surface::before {
   filter: blur(18px) saturate(1.9);
 }
 
+@media (hover: none) and (pointer: coarse) {
+  .home-view {
+    cursor: pointer;
+  }
+
+  .home-surface::before {
+    opacity: 0.78;
+    animation-duration: 8.4s;
+  }
+
+  .chromatic-layer--one {
+    animation-duration: 6.6s;
+  }
+
+  .chromatic-layer--two,
+  .spectrum-layer {
+    animation-duration: 5.4s;
+  }
+}
+
 @keyframes fieldBreatheSlow {
   from {
     transform: translate3d(calc(var(--look-x) - 2%), calc(var(--look-y) - 1%), 0) scale(1.04);
@@ -2206,6 +2226,44 @@ body.reflection-page {
   }
 }
 
+.site-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: clamp(18px, 2.8vw, 34px);
+  padding: 34px var(--page-edge) 38px;
+  color: rgba(31, 28, 25, 0.62);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.site-footer a {
+  opacity: 0.62;
+  transition: opacity 280ms ease;
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  opacity: 1;
+}
+
+body:not(.case-page):not(.works-page) > .site-footer {
+  position: fixed;
+  right: var(--nav-edge);
+  bottom: clamp(18px, 3vw, 38px);
+  z-index: 55;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms ease;
+}
+
+body.is-projects > .site-footer,
+body.is-about > .site-footer,
+body.is-contact > .site-footer {
+  opacity: 0.9;
+  pointer-events: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -2265,6 +2323,8 @@ body.reflection-page {
   .topline {
     position: absolute;
     align-items: flex-start;
+    inset: 22px 18px auto;
+    font-size: 12px;
   }
 
   .nav-links {
@@ -2293,15 +2353,15 @@ body.reflection-page {
     min-height: 100svh;
     grid-template-columns: 1fr;
     gap: 28px;
-    padding: 88px 18px 34px;
+    padding: 88px 22px 88px;
   }
 
   .home-copy {
-    position: relative;
-    inset: auto;
-    align-self: end;
-    max-width: 340px;
-    padding-bottom: 0;
+    position: absolute;
+    left: 24px;
+    top: 33svh;
+    width: min(330px, calc(100vw - 48px));
+    max-width: none;
   }
 
   .home-copy h1,
@@ -2316,20 +2376,22 @@ body.reflection-page {
   }
 
   .home-footnote {
-    position: relative;
-    left: auto;
-    bottom: auto;
-    margin-top: 28px;
+    position: fixed;
+    left: 22px;
+    bottom: 22px;
+    margin-top: 0;
   }
 
   .project-view {
     position: fixed;
     align-items: end;
+    overflow: auto;
   }
 
   .about-view {
     align-content: start;
     overflow: auto;
+    padding-bottom: 112px;
   }
 
   .about-heading {
@@ -2358,9 +2420,14 @@ body.reflection-page {
     width: 100%;
   }
 
+  .about-image img {
+    aspect-ratio: 3 / 4;
+  }
+
   .contact-view {
     align-content: start;
     overflow: auto;
+    padding-bottom: 112px;
   }
 
   .contact-intro {
@@ -2404,7 +2471,8 @@ body.reflection-page {
   }
 
   .case-shell {
-    padding: 92px 18px 72px;
+    padding: 82px 22px 72px;
+    overflow: visible;
   }
 
   .case-page .topline {
@@ -2415,18 +2483,21 @@ body.reflection-page {
     min-height: auto;
     display: grid;
     grid-template-columns: 1fr;
-    gap: 34px;
-    padding-top: 82px;
+    gap: 28px;
+    padding-top: 28px;
   }
 
   .case-back {
-    left: 18px;
-    top: 76px;
+    position: relative;
+    left: auto;
+    top: auto;
+    align-self: start;
+    margin: 0 0 10px;
   }
 
   .case-copy {
     max-width: 100%;
-    padding-top: 84px;
+    padding-top: 0;
   }
 
   .case-summary {
@@ -2452,9 +2523,22 @@ body.reflection-page {
   }
 
   .case-section-nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 20px;
-    margin: 42px 0 76px;
+    display: flex;
+    gap: 28px;
+    overflow-x: auto;
+    margin: 42px 0 72px;
+    padding-bottom: 1px;
+    scrollbar-width: none;
+  }
+
+  .case-section-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .case-section-nav a {
+    flex: 0 0 auto;
+    min-width: 98px;
+    gap: 18px;
   }
 
   .case-section,
@@ -2474,6 +2558,8 @@ body.reflection-page {
   .case-process-images,
   .case-detail-grid {
     grid-template-columns: 1fr;
+    gap: 26px;
+    width: 100%;
   }
 
   .case-process-images figure:nth-child(2),
@@ -2506,6 +2592,24 @@ body.reflection-page {
     grid-column: auto;
   }
 
+  .due-to-detail-grid figure:last-child,
+  .holic-detail-grid figure:nth-child(3),
+  .holic-detail-grid figure:nth-child(4),
+  .holic-detail-grid figure:nth-child(5) {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .holic-process-images--small {
+    width: 100%;
+    justify-self: stretch;
+  }
+
+  .case-detail-grid--observed figure:first-child img {
+    width: 100%;
+    max-height: none;
+  }
+
   .reflection-process-images figure,
   .reflection-detail-grid figure,
   .due-to-detail-grid figure,
@@ -2521,13 +2625,17 @@ body.reflection-page {
   }
 
   .works-shell {
-    min-height: auto;
-    padding: 92px 18px 54px;
+    min-height: 100svh;
+    padding: 82px 22px 96px;
+    overflow: visible;
+    touch-action: pan-y;
   }
 
   .works-back {
-    left: 18px;
-    top: 76px;
+    position: relative;
+    left: auto;
+    top: auto;
+    margin: 0 0 34px;
   }
 
   .works-label,
@@ -2543,7 +2651,7 @@ body.reflection-page {
   }
 
   .works-label {
-    margin: 104px 0 36px;
+    margin: 0 0 30px;
   }
 
   .works-progress {
@@ -2582,6 +2690,11 @@ body.reflection-page {
     width: 100%;
   }
 
+  .work-visual {
+    display: flex;
+    flex-direction: column;
+  }
+
   .work-copy {
     margin-bottom: 28px;
   }
@@ -2604,7 +2717,9 @@ body.reflection-page {
   }
 
   .work-preview--previous {
-    display: none;
+    display: grid;
+    bottom: auto;
+    margin: 0 0 20px;
   }
 
   .work-preview--next {
@@ -2622,8 +2737,33 @@ body.reflection-page {
     margin-top: 28px;
   }
 
+  .works-hint {
+    font-size: 0;
+  }
+
+  .works-hint::after {
+    content: "swipe to change work";
+    font-size: 13px;
+  }
+
   .works-footnote::before {
     display: none;
+  }
+
+  .site-footer {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 16px 22px;
+    padding: 30px 22px 34px;
+    font-size: 12px;
+  }
+
+  body:not(.case-page):not(.works-page) > .site-footer {
+    left: 22px;
+    right: 22px;
+    bottom: 22px;
+    justify-content: flex-start;
+    padding: 0;
   }
 }
 
