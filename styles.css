@@ -2498,16 +2498,23 @@ body.reflection-page {
 }
 
 .case-concept {
-  grid-template-columns: minmax(340px, 0.62fr) minmax(320px, 0.52fr);
+  grid-template-columns: minmax(0, 0.72fr) minmax(320px, 0.48fr);
   padding: clamp(40px, 8vh, 84px) 0;
   border-top: 1px solid rgba(31, 28, 25, 0.18);
   border-bottom: 1px solid rgba(31, 28, 25, 0.18);
 }
 
 .case-statement h2 {
-  max-width: 620px;
-  font-size: clamp(30px, 4.4vw, 68px);
-  line-height: 1.1;
+  width: 100%;
+  max-width: 760px;
+  font-family: var(--serif);
+  font-size: clamp(28px, 3.8vw, 58px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: 0;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .case-animated-title span {
@@ -4661,6 +4668,16 @@ body.is-contact > .site-footer {
     overflow: auto;
   }
 
+  html:has(body.case-page),
+  body.case-page {
+    overflow-x: hidden;
+  }
+
+  body.case-page .case-light-field {
+    left: 0;
+    right: 0;
+  }
+
   .topline {
     position: absolute;
     align-items: flex-start;
@@ -4895,7 +4912,7 @@ body.is-contact > .site-footer {
   }
 
   .case-statement h2 {
-    font-size: clamp(30px, 9vw, 44px);
+    font-size: clamp(28px, 7.7vw, 34px);
   }
 
   .case-process-images,
@@ -4961,6 +4978,26 @@ body.is-contact > .site-footer {
     max-width: none;
     justify-self: stretch;
     transform: none;
+  }
+
+  .case-detail-grid.case-detail-grid--mewe > figure,
+  .case-detail-grid.reflection-detail-grid > figure,
+  .case-detail-grid.holic-detail-grid > figure {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    justify-self: stretch;
+    transform: none;
+  }
+
+  .case-detail-grid.holic-detail-grid > figure:first-child,
+  .case-detail-grid.holic-detail-grid > figure:nth-child(2),
+  .case-detail-grid.holic-detail-grid > figure:nth-child(4),
+  .case-detail-grid.holic-detail-grid > figure:nth-child(5),
+  .case-detail-grid.reflection-detail-grid > figure:nth-child(8) {
+    width: min(82%, 300px);
+    justify-self: center;
   }
 
   body.works-page {

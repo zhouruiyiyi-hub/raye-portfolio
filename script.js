@@ -283,7 +283,7 @@ const openProjects = (event) => {
   if (reduceMotion || !startsFromHome || !mixLayer) {
     clearHomeProjectsColorTransition();
     body.classList.add("is-projects");
-    window.history.replaceState(null, "", "#projects");
+    window.history.pushState(null, "", "#projects");
     return;
   }
 
@@ -308,7 +308,7 @@ const openProjects = (event) => {
   homeProjectsColorTimers.push(
     window.setTimeout(() => {
       body.classList.add("is-projects");
-      window.history.replaceState(null, "", "#projects");
+      window.history.pushState(null, "", "#projects");
     }, 820)
   );
 
@@ -345,7 +345,7 @@ const closeProjects = () => {
   clearHomeProjectsColorTransition();
   body.classList.remove("is-projects");
   body.classList.remove("is-about", "is-contact");
-  window.history.replaceState(null, "", "#home");
+  window.history.pushState(null, "", "#home");
 };
 
 const showAbout = () => {
@@ -507,7 +507,7 @@ const setupPageTransitions = () => {
 
       if (destination.pathname === window.location.pathname && destination.hash) {
         event.preventDefault();
-        window.history.replaceState(null, "", destination.hash);
+        window.history.pushState(null, "", destination.hash);
         window.dispatchEvent(new Event("hashchange"));
         return;
       }
@@ -2706,6 +2706,6 @@ document.querySelectorAll("[data-back-top]").forEach((link) => {
       return;
     }
     showHome();
-    window.history.replaceState(null, "", "#home");
+    window.history.pushState(null, "", "#home");
   });
 });
