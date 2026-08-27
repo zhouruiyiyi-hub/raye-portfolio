@@ -13,6 +13,12 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
 const touchVisualMode = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 const mobileWorkMode = window.matchMedia("(max-width: 1024px), (hover: none) and (pointer: coarse)").matches;
 
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    document.documentElement.classList.add("home-opening-ready");
+  });
+});
+
 let targetX = 0;
 let targetY = 0;
 let currentX = 0;
@@ -227,6 +233,8 @@ const animateLook = () => {
     homeSurface.style.setProperty("--look-y", surfaceY);
     homeSurface.style.setProperty("--mix-x", `${((targetX + 0.5) * 100).toFixed(1)}%`);
     homeSurface.style.setProperty("--mix-y", `${((targetY + 0.5) * 100).toFixed(1)}%`);
+    homeSurface.style.setProperty("--project-bloom-x", `${((currentX + 0.5) * 100).toFixed(1)}%`);
+    homeSurface.style.setProperty("--project-bloom-y", `${((currentY + 0.5) * 100).toFixed(1)}%`);
   }
 
   if (projectWorld) {
@@ -242,14 +250,99 @@ const animateLook = () => {
   requestAnimationFrame(animateLook);
 };
 
+const mixLayer = document.querySelector(".mix-transition");
+const projectForeground = () => [...document.querySelectorAll("#projects .projects-emerge")];
+
+let homeProjectsTransitioning = false;
+let homeProjectsColorTimers = [];
+
+if (body.classList.contains("is-projects") && mixLayer) {
+  mixLayer.classList.add("is-active", "is-settled", "is-projects-background");
+  projectForeground().forEach((element) => element.classList.add("is-surfacing"));
+}
+
+const clearHomeProjectsColorTransition = () => {
+  homeProjectsColorTimers.forEach((timer) => window.clearTimeout(timer));
+  homeProjectsColorTimers = [];
+  homeProjectsTransitioning = false;
+  document.documentElement.classList.remove("home-content-leaving", "home-projects-transitioning");
+  mixLayer?.classList.remove("is-active", "is-flowing", "is-settled", "is-projects-background");
+  projectForeground().forEach((element) => element.classList.remove("is-surfacing"));
+};
+
 const openProjects = (event) => {
   if (event) event.preventDefault();
+  if (body.classList.contains("is-projects") || homeProjectsTransitioning) return;
+
+  const startsFromHome =
+    !body.classList.contains("is-about") &&
+    !body.classList.contains("is-contact");
+
   body.classList.remove("is-about", "is-contact");
-  body.classList.add("is-projects");
-  window.history.replaceState(null, "", "#projects");
+
+  if (reduceMotion || !startsFromHome || !mixLayer) {
+    clearHomeProjectsColorTransition();
+    body.classList.add("is-projects");
+    window.history.replaceState(null, "", "#projects");
+    return;
+  }
+
+  homeProjectsTransitioning = true;
+  document.documentElement.classList.add("home-projects-transitioning");
+  projectForeground().forEach((element) => element.classList.remove("is-surfacing"));
+  mixLayer.classList.remove("is-settled", "is-projects-background");
+  mixLayer.classList.add("is-active");
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      mixLayer.classList.add("is-flowing");
+    });
+  });
+
+  homeProjectsColorTimers.push(
+    window.setTimeout(() => {
+      document.documentElement.classList.add("home-content-leaving");
+    }, 360)
+  );
+
+  homeProjectsColorTimers.push(
+    window.setTimeout(() => {
+      body.classList.add("is-projects");
+      window.history.replaceState(null, "", "#projects");
+    }, 820)
+  );
+
+  homeProjectsColorTimers.push(
+    window.setTimeout(() => {
+      projectForeground().forEach((element, index) => {
+        homeProjectsColorTimers.push(
+          window.setTimeout(() => {
+            element.classList.add("is-surfacing");
+          }, index * 55)
+        );
+      });
+    }, 930)
+  );
+
+  homeProjectsColorTimers.push(
+    window.setTimeout(() => {
+      mixLayer.classList.add("is-settled");
+      mixLayer.classList.remove("is-flowing");
+    }, 1540)
+  );
+
+  homeProjectsColorTimers.push(
+    window.setTimeout(() => {
+      mixLayer.classList.add("is-projects-background");
+      document.documentElement.classList.remove("home-content-leaving", "home-projects-transitioning");
+      homeProjectsTransitioning = false;
+      homeProjectsColorTimers = [];
+    }, 1680)
+  );
 };
 
 const closeProjects = () => {
+  clearHomeProjectsColorTransition();
   body.classList.remove("is-projects");
   body.classList.remove("is-about", "is-contact");
   window.history.replaceState(null, "", "#home");
@@ -1319,10 +1412,1291 @@ if (!reduceMotion) {
   requestAnimationFrame(animateLook);
 }
 
+const setupKineticCasePage = () => {
+  const kineticCasePage = document.querySelector('[data-kinetic-case-page]');
+  if (!kineticCasePage) return;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isMobile = window.matchMedia('(max-width: 780px)').matches;
+  const gsapReady = window.gsap && window.ScrollTrigger;
+  const sections = Array.from(document.querySelectorAll('[data-kinetic-case-section]'));
+  const progressLinks = Array.from(document.querySelectorAll('.kinetic-case-progress a'));
+  const heroField = document.querySelector('[data-kinetic-case-hero-field]');
+  const exploreButton = document.querySelector('[data-kinetic-case-explore]');
+  const networkField = document.querySelector('[data-kinetic-case-network]');
+  const processField = document.querySelector('[data-kinetic-case-process-system]');
+  const roleBranches = Array.from(document.querySelectorAll('.kinetic-case-role-branch'));
+  const roleNodes = Array.from(document.querySelectorAll('.kinetic-case-role-node'));
+  const contributionSteps = Array.from(document.querySelectorAll('.kinetic-case-steps article'));
+  const outcomeImage = document.querySelector('[data-kinetic-case-outcome-image]');
+  const outcomeNodes = Array.from(document.querySelectorAll('.kinetic-case-outcome-field span'));
+
+  const seeded = (index) => {
+    const value = Math.sin(index * 12.9898) * 43758.5453;
+    return value - Math.floor(value);
+  };
+
+  const createKineticCaseHeroCanvas = (field) => {
+    if (!field) return null;
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'kinetic-case-hero-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return null;
+
+    field.replaceChildren(canvas);
+
+    const particleCount = isMobile ? 72 : 176;
+    const spring = isMobile ? 0.032 : 0.028;
+    const friction = isMobile ? 0.89 : 0.91;
+
+    let width = 1;
+    let height = 1;
+    let ratio = 1;
+    let particles = [];
+
+    let raf = 0;
+    let visible = true;
+    let lastTime = performance.now();
+
+    const bornAt = performance.now();
+
+    let exiting = false;
+    let exitStartedAt = 0;
+    let glowSprite = null;
+
+    const pointer = {
+      active: false,
+      x: 0,
+      y: 0,
+    };
+
+    const clamp01 = (value) => Math.max(0, Math.min(1, value));
+
+    const smoothstep = (value) => {
+      const t = clamp01(value);
+      return t * t * (3 - 2 * t);
+    };
+
+    const createGlowSprite = () => {
+      const spriteSize = 96;
+      const sprite = document.createElement('canvas');
+      sprite.width = spriteSize;
+      sprite.height = spriteSize;
+
+      const spriteCtx = sprite.getContext('2d', { alpha: true });
+      if (!spriteCtx) return null;
+
+      const radius = spriteSize / 2;
+      const gradient = spriteCtx.createRadialGradient(
+        radius,
+        radius,
+        0,
+        radius,
+        radius,
+        radius
+      );
+
+      gradient.addColorStop(0, 'rgba(52, 105, 188, 0.22)');
+      gradient.addColorStop(0.3, 'rgba(72, 125, 196, 0.10)');
+      gradient.addColorStop(0.65, 'rgba(92, 143, 212, 0.035)');
+      gradient.addColorStop(1, 'rgba(92, 143, 212, 0)');
+
+      spriteCtx.fillStyle = gradient;
+      spriteCtx.fillRect(0, 0, spriteSize, spriteSize);
+
+      return sprite;
+    };
+
+    const getWaveY = (particle, time, exitProgress = 0) => {
+      const nx = particle.nx;
+      const depth = particle.depth || 1;
+
+      // One broad primary wave.
+      // Keep frequency intentionally low so it never looks
+      // like a stock chart / narrow sine line.
+      const phase = time * 0.00036 + (particle.phaseOffset || 0);
+
+      const centerY =
+        height *
+        (0.5 + Math.sin(phase * 0.42) * 0.008);
+
+      const primary =
+        Math.sin(nx * Math.PI * 1.72 + phase + 0.3) *
+        height *
+        (0.13 + exitProgress * 0.018) * depth;
+
+      // Very weak secondary movement only to remove
+      // mathematical stiffness.
+      const secondary =
+        Math.sin(
+          nx * Math.PI * 3.2 -
+          phase * 0.52 -
+          0.6
+        ) *
+        height *
+        0.024 * depth;
+
+      // Fixed thickness around the shared wave.
+      // This is what makes the particles a wave FIELD,
+      // rather than points sitting on one thin curve.
+      const centerDensity =
+        1 - Math.abs(nx - 0.5) * 2;
+
+      const bandWidth =
+        height *
+        (0.112 + centerDensity * 0.048);
+
+      // EXPLORE transition:
+      // central region is gently pulled downward.
+      const downwardFlow =
+        exitProgress *
+        height *
+        (0.08 + centerDensity * 0.20);
+
+      return (
+        centerY +
+        primary +
+        secondary +
+        particle.band * bandWidth +
+        downwardFlow
+      );
+    };
+
+    const buildParticles = () => {
+      particles = Array.from(
+        { length: particleCount },
+        (_, index) => {
+          const order =
+            particleCount === 1
+              ? 0.5
+              : index / (particleCount - 1);
+
+          // Spread across almost the whole field.
+          // Do NOT concentrate everything in the center.
+          const nx =
+            0.035 +
+            order * 0.93;
+
+          const rawBand =
+            (seeded(index + 211) - 0.5) * 2;
+
+          const band =
+            Math.sign(rawBand) *
+            Math.pow(Math.abs(rawBand), 1.25);
+
+          const layerSeed = seeded(index + 337);
+          const depthLayer =
+            layerSeed > 0.68
+              ? 1
+              : layerSeed > 0.34
+                ? 0
+                : -1;
+
+          const depth =
+            depthLayer === 1
+              ? 1.08
+              : depthLayer === -1
+                ? 0.86
+                : 0.98;
+
+          const lineStart =
+            height *
+            (0.02 + seeded(index + 911) * 0.12);
+
+          const lineAlpha =
+            0.42 + seeded(index + 1013) * 0.58;
+
+          const lineScale =
+            0.66 + seeded(index + 1231) * 0.34;
+
+          const phaseOffset =
+            (depthLayer * 0.22) +
+            (seeded(index + 1511) - 0.5) * 0.18;
+
+          const blue =
+            seeded(index + 703) > 0.80;
+
+          const baseSize =
+            2.3 +
+            seeded(index + 419) * 2.4 +
+            (blue ? 0.35 : 0);
+
+          const size =
+            baseSize *
+            (depthLayer === 1
+              ? 1.12
+              : depthLayer === -1
+                ? 0.78
+                : 0.94);
+
+          const particle = {
+            nx,
+            band,
+            blue,
+            size,
+            depth,
+            depthLayer,
+            lineStart,
+            lineAlpha,
+            lineScale,
+            phaseOffset,
+
+            x: nx * width,
+            y: 0,
+
+            vx: 0,
+            vy: 0,
+
+            anchorX: nx * width,
+          };
+
+          const targetY =
+            getWaveY(particle, bornAt, 0);
+
+          particle.x =
+            particle.anchorX;
+
+          particle.y =
+            targetY;
+
+          particle.vx = 0;
+          particle.vy = 0;
+
+          return particle;
+        }
+      );
+    };
+
+    const resize = () => {
+      const rect = field.getBoundingClientRect();
+
+      const nextWidth =
+        Math.max(1, Math.round(rect.width));
+
+      const nextHeight =
+        Math.max(1, Math.round(rect.height));
+
+      const previousWidth = width;
+      const previousHeight = height;
+
+      width = nextWidth;
+      height = nextHeight;
+
+      ratio = Math.min(
+        window.devicePixelRatio || 1,
+        2
+      );
+
+      canvas.width =
+        Math.floor(width * ratio);
+
+      canvas.height =
+        Math.floor(height * ratio);
+
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+
+      ctx.setTransform(
+        ratio,
+        0,
+        0,
+        ratio,
+        0,
+        0
+      );
+
+      if (!particles.length) {
+        buildParticles();
+        return;
+      }
+
+      const scaleX =
+        previousWidth > 1
+          ? width / previousWidth
+          : 1;
+
+      const scaleY =
+        previousHeight > 1
+          ? height / previousHeight
+          : 1;
+
+      particles.forEach((particle) => {
+        particle.x *= scaleX;
+        particle.y *= scaleY;
+        particle.vx = 0;
+        particle.vy = 0;
+        particle.anchorX =
+          particle.nx * width;
+      });
+    };
+
+    const paint = (alpha = 1) => {
+      ctx.clearRect(
+        0,
+        0,
+        width,
+        height
+      );
+
+      if (alpha <= 0.001) return;
+
+      ctx.save();
+
+      // Vertical suspension lines.
+      // One line per particle.
+      // Never connect particle to particle.
+      ctx.strokeStyle =
+        'rgba(31, 28, 25, 0.72)';
+
+      ctx.lineWidth = 0.65;
+
+      particles.forEach((particle) => {
+        const endY =
+          particle.lineStart +
+          (particle.y - particle.lineStart) *
+            particle.lineScale;
+
+        ctx.globalAlpha =
+          0.13 * alpha * particle.lineAlpha;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+          particle.anchorX,
+          particle.lineStart
+        );
+
+        ctx.lineTo(
+          particle.x,
+          endY
+        );
+
+        ctx.stroke();
+      });
+
+      // Soft blue halos.
+      // Cached sprite avoids per-particle gradients.
+      ctx.globalAlpha =
+        0.95 * alpha;
+
+      particles.forEach((particle) => {
+        if (
+          !particle.blue ||
+          !glowSprite
+        ) {
+          return;
+        }
+
+        const glowSize =
+          particle.size *
+          (particle.depthLayer === 1
+            ? 8.0
+            : particle.depthLayer === -1
+              ? 5.8
+              : 6.8);
+
+        ctx.drawImage(
+          glowSprite,
+          particle.x - glowSize / 2,
+          particle.y - glowSize / 2,
+          glowSize,
+          glowSize
+        );
+      });
+
+      // Dark particles.
+      ctx.globalAlpha =
+        0.68 * alpha;
+
+      ctx.fillStyle =
+        'rgba(39, 43, 45, 1)';
+
+      ctx.beginPath();
+
+      particles.forEach((particle) => {
+        if (particle.blue) return;
+
+        const particleAlpha =
+          particle.depthLayer === 1
+            ? 0.82
+            : particle.depthLayer === -1
+              ? 0.42
+              : 0.62;
+
+        ctx.globalAlpha =
+          particleAlpha * alpha;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+          particle.x +
+            particle.size,
+          particle.y
+        );
+
+        ctx.arc(
+          particle.x,
+          particle.y,
+          particle.size,
+          0,
+          Math.PI * 2
+        );
+
+        ctx.fill();
+      });
+
+      // Blue particles.
+      ctx.globalAlpha =
+        0.96 * alpha;
+
+      ctx.fillStyle =
+        'rgba(32, 84, 158, 1)';
+
+      ctx.beginPath();
+
+      particles.forEach((particle) => {
+        if (!particle.blue) return;
+
+        const particleAlpha =
+          particle.depthLayer === 1
+            ? 0.98
+            : particle.depthLayer === -1
+              ? 0.58
+              : 0.82;
+
+        ctx.globalAlpha =
+          particleAlpha * alpha;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+          particle.x +
+            particle.size,
+          particle.y
+        );
+
+        ctx.arc(
+          particle.x,
+          particle.y,
+          particle.size,
+          0,
+          Math.PI * 2
+        );
+
+        ctx.fill();
+      });
+
+      ctx.restore();
+    };
+
+    const updateParticles = (
+      time,
+      frame,
+      exitProgress
+    ) => {
+      const damping =
+        Math.pow(friction, frame);
+
+      particles.forEach((particle) => {
+        particle.anchorX =
+          particle.nx * width;
+
+        let targetX =
+          particle.anchorX;
+
+        let targetY =
+          getWaveY(
+            particle,
+            time,
+            exitProgress
+          );
+
+        // Desktop mouse proximity:
+        // subtle displacement only.
+        // Do not create explosion or large magnetic motion.
+        if (
+          pointer.active &&
+          !isMobile &&
+          !exiting
+        ) {
+          const dx =
+            targetX - pointer.x;
+
+          const dy =
+            targetY - pointer.y;
+
+          const distance =
+            Math.hypot(dx, dy);
+
+          const radius =
+            Math.min(
+              130,
+              width * 0.11
+            );
+
+          if (
+            distance > 0 &&
+            distance < radius
+          ) {
+            const strength =
+              Math.pow(
+                1 - distance / radius,
+                1.6
+              );
+
+            targetX +=
+              (dx / distance) *
+              strength *
+              5;
+
+            targetY +=
+              (dy / distance) *
+              strength *
+              11;
+          }
+        }
+
+        // Spring physics.
+        // Particles continuously chase the moving target.
+        particle.vx +=
+          (targetX - particle.x) *
+          spring *
+          frame;
+
+        particle.vy +=
+          (targetY - particle.y) *
+          spring *
+          frame;
+
+        particle.vx *= damping;
+        particle.vy *= damping;
+
+        particle.x +=
+          particle.vx * frame;
+
+        particle.y +=
+          particle.vy * frame;
+      });
+    };
+
+    const drawStatic = () => {
+      const time = performance.now();
+
+      particles.forEach((particle) => {
+        particle.anchorX =
+          particle.nx * width;
+
+        particle.x =
+          particle.anchorX;
+
+        particle.y =
+          getWaveY(
+            particle,
+            time,
+            0
+          );
+
+        particle.vx = 0;
+        particle.vy = 0;
+      });
+
+      paint(1);
+    };
+
+    const draw = (time) => {
+      raf = 0;
+
+      if (!visible) return;
+
+      const frame =
+        Math.min(
+          Math.max(
+            (time - lastTime) /
+              16.667,
+            0.2
+          ),
+          2
+        );
+
+      lastTime = time;
+
+      const introProgress =
+        smoothstep(
+          (time - bornAt - 70) /
+            1200
+        );
+
+      const exitProgress =
+        exiting
+          ? smoothstep(
+              (time -
+                exitStartedAt) /
+                900
+            )
+          : 0;
+
+      const exitFade =
+        1 -
+        clamp01(
+          (exitProgress - 0.58) /
+            0.42
+        ) *
+          0.72;
+
+      updateParticles(
+        time,
+        frame,
+        exitProgress
+      );
+
+      paint(
+        introProgress *
+          exitFade
+      );
+
+      raf =
+        requestAnimationFrame(draw);
+    };
+
+    const schedule = () => {
+      if (
+        reduceMotion ||
+        !visible ||
+        raf
+      ) {
+        return;
+      }
+
+      lastTime =
+        performance.now();
+
+      raf =
+        requestAnimationFrame(draw);
+    };
+
+    if (!isMobile) {
+      field.addEventListener(
+        'pointermove',
+        (event) => {
+          const rect =
+            field.getBoundingClientRect();
+
+          pointer.x =
+            event.clientX -
+            rect.left;
+
+          pointer.y =
+            event.clientY -
+            rect.top;
+
+          pointer.active = true;
+        },
+        { passive: true }
+      );
+
+      field.addEventListener(
+        'pointerleave',
+        () => {
+          pointer.active = false;
+        },
+        { passive: true }
+      );
+    }
+
+    let observer = null;
+
+    if (
+      'IntersectionObserver' in window &&
+      !reduceMotion
+    ) {
+      observer =
+        new IntersectionObserver(
+          ([entry]) => {
+            visible =
+              Boolean(
+                entry &&
+                entry.isIntersecting
+              );
+
+            if (visible) {
+              schedule();
+            }
+          },
+          {
+            rootMargin:
+              '16% 0px 16% 0px',
+          }
+        );
+
+      observer.observe(field);
+    }
+
+    const exit = () => {
+      if (
+        exiting ||
+        reduceMotion
+      ) {
+        return;
+      }
+
+      exiting = true;
+      exitStartedAt =
+        performance.now();
+
+      pointer.active = false;
+
+      visible = true;
+      schedule();
+    };
+
+    const reset = () => {
+      exiting = false;
+      exitStartedAt = 0;
+
+      const time =
+        performance.now();
+
+      particles.forEach(
+        (particle) => {
+          particle.anchorX =
+            particle.nx * width;
+
+          particle.x =
+            particle.anchorX;
+
+          particle.y =
+            getWaveY(
+              particle,
+              time,
+              0
+            );
+
+          particle.vx = 0;
+          particle.vy = 0;
+        }
+      );
+
+      if (reduceMotion) {
+        paint(1);
+      }
+    };
+
+    resize();
+    glowSprite = createGlowSprite();
+
+    if (reduceMotion) {
+      drawStatic();
+    } else {
+      schedule();
+    }
+
+    window.addEventListener(
+      'resize',
+      () => {
+        resize();
+
+        if (reduceMotion) {
+          drawStatic();
+        }
+      },
+      { passive: true }
+    );
+
+    return {
+      exit,
+      reset,
+    };
+  };
+
+  const pct = (value) => `${value.toFixed(3)}%`;
+  const viewportPoint = ([x, y]) => ({ x: (window.innerWidth * x) / 100, y: (window.innerHeight * y) / 100 });
+  const cubic = (a, b, c, d, t) => {
+    const mt = 1 - t;
+    return mt * mt * mt * a + 3 * mt * mt * t * b + 3 * mt * t * t * c + t * t * t * d;
+  };
+  const addCurvedMove = (tl, node, points, at, duration, vars = {}) => {
+    const proxy = { t: 0 };
+    tl.to(proxy, {
+      t: 1,
+      duration,
+      ease: vars.ease || 'power1.inOut',
+      onStart: () => gsap.set(node, { autoAlpha: vars.alphaStart ?? 1, scale: vars.scaleStart ?? 1 }),
+      onUpdate: () => {
+        const [p0, p1, p2, p3] = points.map(viewportPoint);
+        const x = cubic(p0.x, p1.x, p2.x, p3.x, proxy.t);
+        const y = cubic(p0.y, p1.y, p2.y, p3.y, proxy.t);
+        gsap.set(node, { x, y, scale: vars.scaleEnd ? vars.scaleStart + (vars.scaleEnd - vars.scaleStart) * proxy.t : vars.scaleStart ?? 1 });
+      },
+    }, at);
+    return tl;
+  };
+
+  if (heroField) heroField.innerHTML = '';
+
+  const heroMotion = createKineticCaseHeroCanvas(heroField);
+
+  if (networkField) networkField.innerHTML = '';
+  if (processField) processField.innerHTML = '';
+
+  const stage = document.createElement('div');
+  stage.className = 'kinetic-case-continuity-layer kinetic-case-continuity-layer--outcome';
+  stage.setAttribute('aria-hidden', 'true');
+  stage.innerHTML = '<div class="kinetic-case-install-lines"></div>';
+  kineticCasePage.appendChild(stage);
+
+  const installLinesLayer = stage.querySelector('.kinetic-case-install-lines');
+
+  const networkItems = (() => {
+    if (!networkField) return { nodes: [], lines: [] };
+    const count = isMobile ? 48 : 132;
+    const nodes = Array.from({ length: count }, (_, index) => {
+      const order = index / (count - 1);
+      const radial = seeded(index + 3);
+      const angle = seeded(index + 18) * Math.PI * 2;
+      const spread = 12 + radial * 43;
+      const x = 50 + Math.cos(angle) * spread + Math.sin(order * 8) * 11;
+      const y = 50 + Math.sin(angle) * spread * 0.72 + Math.cos(order * 12) * 8;
+      const node = document.createElement('span');
+      node.className = 'kinetic-case-network-node';
+      node.style.setProperty('--x', pct(Math.max(4, Math.min(96, x))));
+      node.style.setProperty('--y', pct(Math.max(8, Math.min(90, y))));
+      node.style.setProperty('--size', `${(4.2 + seeded(index + 7) * 4.8).toFixed(2)}px`);
+      node.style.setProperty('--node-color', index % 7 === 0 ? 'rgba(35, 83, 139, 0.88)' : 'rgba(31, 28, 25, 0.72)');
+      networkField.appendChild(node);
+      return { node, x, y, order };
+    });
+
+    const lines = nodes.slice(0, isMobile ? 36 : 100).map((from, index) => {
+      const to = nodes[(index * 7 + 19) % nodes.length];
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const line = document.createElement('span');
+      line.className = 'kinetic-case-network-line';
+      line.style.setProperty('--x', pct(Math.max(4, Math.min(96, from.x))));
+      line.style.setProperty('--y', pct(Math.max(8, Math.min(90, from.y))));
+      line.style.setProperty('--w', pct(Math.hypot(dx, dy)));
+      line.style.setProperty('--r', `${Math.atan2(dy, dx)}rad`);
+      networkField.appendChild(line);
+      return { line, order: index / Math.max(1, nodes.length - 1) };
+    });
+    return { nodes, lines };
+  })();
+
+  const processItems = (() => {
+    if (!processField) return { points: [], lines: [] };
+    const points = [];
+    const lines = [];
+    for (let group = 0; group < 6; group += 1) {
+      const baseX = 5 + group * 17.3;
+      const count = 4 + group;
+      for (let i = 0; i < count; i += 1) {
+        const point = document.createElement('span');
+        point.className = 'kinetic-case-process-point';
+        const x = baseX + (i % 3) * (2.6 + group * 0.2);
+        const y = 30 + Math.floor(i / 3) * 11 + seeded(group * 33 + i) * 6;
+        point.style.setProperty('--x', pct(x));
+        point.style.setProperty('--y', pct(y));
+        point.style.setProperty('--size', `${(5.2 + group * 0.42).toFixed(2)}px`);
+        point.style.setProperty('--node-color', i % 4 === 0 ? 'rgba(35, 83, 139, 0.82)' : 'rgba(31, 28, 25, 0.72)');
+        processField.appendChild(point);
+        points.push({ point, group, order: i / Math.max(count - 1, 1) });
+      }
+      if (group < 5) {
+        const line = document.createElement('span');
+        line.className = 'kinetic-case-process-line';
+        line.style.setProperty('--x', pct(baseX + 7.6));
+        line.style.setProperty('--y', pct(40 + group * 1.4));
+        line.style.setProperty('--w', pct(13.5));
+        line.style.setProperty('--r', `${(-0.1 + group * 0.035).toFixed(3)}rad`);
+        processField.appendChild(line);
+        lines.push({ line, group });
+      }
+    }
+    return { points, lines };
+  })();
+
+  const installLines = Array.from({ length: isMobile ? 18 : 52 }, (_, index) => {
+    const line = document.createElement('span');
+    line.className = 'kinetic-case-install-line';
+    line.style.setProperty('--x', pct(8 + (index / 51) * 84));
+    line.style.setProperty('--h', `${(18 + seeded(index + 50) * 54).toFixed(2)}vh`);
+    installLinesLayer.appendChild(line);
+    return line;
+  });
+
+  const setResolved = () => {
+    document.body.classList.remove('kinetic-case-preload');
+    kineticCasePage.classList.add('kinetic-case-gsap-ready');
+    document.querySelectorAll('.kinetic-case-intro-copy, .kinetic-case-intro-meta, .kinetic-case-role-heading, .kinetic-case-role-node, .kinetic-case-role-node em, .kinetic-case-role-node b, .kinetic-case-role-node strong, .kinetic-case-role-node small, .kinetic-case-body-copy, .kinetic-case-challenge-copy, .kinetic-case-challenge-line, .kinetic-case-handnote, .kinetic-case-outcome-copy, .kinetic-case-outcome-ending, .kinetic-case-outcome-detail').forEach((node) => {
+      node.style.opacity = 1;
+      node.style.transform = 'none';
+    });
+    if (outcomeImage) {
+      outcomeImage.style.clipPath = 'inset(0% 0% 0% 0%)';
+      outcomeImage.style.transform = 'none';
+      outcomeImage.style.setProperty('--kinetic-case-outcome-line-scale', '1');
+      outcomeImage.style.setProperty('--kinetic-case-outcome-line-opacity', '1');
+    }
+    outcomeNodes.forEach((node) => {
+      node.style.top = '50%';
+      node.style.transform = 'translateY(0px)';
+      node.style.setProperty('--vline-opacity', '0.62');
+    });
+    networkItems.nodes.forEach(({ node }) => node.style.setProperty('--node-opacity', '0.72'));
+    networkItems.lines.forEach(({ line }) => {
+      line.style.setProperty('--line-opacity', '0.48');
+      line.style.setProperty('--line-scale', '1');
+    });
+    processItems.points.forEach(({ point }) => point.style.setProperty('--process-opacity', '0.72'));
+    processItems.lines.forEach(({ line }) => {
+      line.style.setProperty('--process-opacity', '0.54');
+      line.style.setProperty('--process-line-scale', '1');
+    });
+    roleBranches.forEach((branch) => {
+      branch.style.strokeDashoffset = 0;
+    });
+    roleNodes.forEach((node) => {
+      node.style.opacity = 1;
+      node.style.transform = 'translate(-50%, -50%) scale(1)';
+    });
+    document.querySelectorAll('.kinetic-case-role-node em, .kinetic-case-role-node b, .kinetic-case-role-node strong, .kinetic-case-role-node small').forEach((node) => {
+      node.style.opacity = 1;
+      node.style.transform = 'none';
+    });
+    const steps = document.querySelector('.kinetic-case-steps');
+    if (steps) {
+      steps.style.setProperty('--kinetic-case-sequence-scale', '1');
+      steps.style.setProperty('--kinetic-case-sequence-opacity', '1');
+    }
+  };
+
+  const roleTarget = document.getElementById('kinetic-case-role');
+
+  if (exploreButton && roleTarget) {
+    exploreButton.addEventListener(
+      'click',
+      () => {
+        heroMotion?.exit();
+
+        window.setTimeout(
+          () => {
+            roleTarget.scrollIntoView({
+              behavior:
+                reduceMotion
+                  ? 'auto'
+                  : 'smooth',
+              block: 'start',
+            });
+          },
+          reduceMotion ? 0 : 180
+        );
+
+        // Reset off-screen so if the user
+        // later scrolls back upward,
+        // Hero returns to its normal idle state.
+        window.setTimeout(
+          () => {
+            heroMotion?.reset();
+          },
+          reduceMotion ? 0 : 1300
+        );
+      }
+    );
+  }
+
+  if (!gsapReady || reduceMotion || isMobile) {
+    setResolved();
+    return;
+  }
+
+  const { gsap, ScrollTrigger } = window;
+  gsap.registerPlugin(ScrollTrigger);
+  kineticCasePage.classList.add('kinetic-case-gsap-ready');
+
+  const sectionById = (id) => document.getElementById(id);
+  const intro = sectionById('kinetic-case-intro');
+  const role = sectionById('kinetic-case-role');
+  const challenge = sectionById('kinetic-case-challenge');
+  const contribution = sectionById('kinetic-case-contribution');
+  const outcome = sectionById('kinetic-case-outcome');
+
+  const completedTimelines = new WeakSet();
+  const playOnceOnEnter = (timeline, triggerElement, start = 'top 62%') => {
+    if (!timeline || !triggerElement) return;
+    timeline.pause(0);
+    ScrollTrigger.create({
+      trigger: triggerElement,
+      start,
+      once: true,
+      onEnter: () => {
+        if (completedTimelines.has(timeline)) return;
+        timeline.play(0);
+        completedTimelines.add(timeline);
+      },
+    });
+  };
+
+  const autoPlayed = new WeakSet();
+  const playSceneEntry = (section) => {
+    if (!section || autoPlayed.has(section) || section === intro || section === role || section === challenge || section === contribution || section === outcome) return;
+    autoPlayed.add(section);
+    const localNodes = section.querySelectorAll('.kinetic-case-network-node, .kinetic-case-process-point');
+    gsap.timeline()
+      .fromTo(section.querySelectorAll('.case-kicker, h2, strong'), { opacity: 0.55, filter: 'blur(5px)' }, { opacity: 1, filter: 'blur(0px)', duration: 1.1, ease: 'power2.out' }, 0)
+      .fromTo(localNodes, { scale: 0.72 }, { scale: 1, duration: 1.8, stagger: { each: 0.01, from: 'random' }, ease: 'sine.inOut' }, 0.1);
+  };
+
+  sections.forEach((section, index) => {
+    ScrollTrigger.create({
+      trigger: section,
+      start: 'top 68%',
+      onEnter: () => playSceneEntry(section),
+    });
+
+    ScrollTrigger.create({
+      trigger: section,
+      start: 'top center',
+      end: 'bottom center',
+      onToggle: (self) => {
+        if (!self.isActive) return;
+        progressLinks.forEach((link, linkIndex) => link.classList.toggle('is-active', linkIndex === Math.min(index, progressLinks.length - 1)));
+      },
+    });
+  });
+
+  gsap.set(installLines, { autoAlpha: 0, scaleY: 0, transformOrigin: '50% 0%' });
+  gsap.set('.kinetic-case-intro-copy, .kinetic-case-intro-meta, .kinetic-case-scroll-note', { autoAlpha: 0, y: 30 });
+  gsap.set('.kinetic-case-letter-grid span', { autoAlpha: 0, filter: 'blur(9px)' });
+  gsap.set('.kinetic-case-letter-grid span:nth-child(1)', { x: '-4vw', y: '1vh', scale: 0.9 });
+  gsap.set('.kinetic-case-letter-grid span:nth-child(2)', { x: '-1vw', y: '0vh', scale: 0.9 });
+  gsap.set('.kinetic-case-letter-grid span:nth-child(3)', { x: '4vw', y: '0vh', scale: 0.9 });
+
+  document.body.classList.remove('kinetic-case-preload');
+
+  const openingTl =
+    gsap.timeline({
+      delay: 0.18,
+    });
+
+  openingTl
+    .to(
+      '.kinetic-case-letter-grid span',
+      {
+        autoAlpha: 1,
+        filter: 'blur(0px)',
+        duration: 0.78,
+        stagger: 0.1,
+        ease: 'power2.out',
+      },
+      0
+    )
+    .to(
+      '.kinetic-case-intro-copy',
+      {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.56,
+        ease: 'power2.out',
+      },
+      0.48
+    )
+    .to(
+      '.kinetic-case-intro-meta, .kinetic-case-scroll-note',
+      {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.5,
+        ease: 'power2.out',
+      },
+      0.7
+    );
+
+
+  gsap.set('.kinetic-case-role-heading', { autoAlpha: 0, y: 28 });
+  gsap.set('.kinetic-case-body-copy', { autoAlpha: 0, y: 28 });
+  gsap.set(roleBranches, { strokeDasharray: 1200, strokeDashoffset: 1200 });
+  gsap.set(roleNodes, { autoAlpha: 0, scale: 0.68 });
+  gsap.set('.kinetic-case-role-node b, .kinetic-case-role-node strong, .kinetic-case-role-node small', { autoAlpha: 0, y: 8 });
+
+  const lockRoleResolved = () => {
+    gsap.set('.kinetic-case-role-heading, .kinetic-case-body-copy, .kinetic-case-role-node, .kinetic-case-role-node b, .kinetic-case-role-node strong, .kinetic-case-role-node small', { autoAlpha: 1, clearProps: 'filter' });
+    gsap.set('.kinetic-case-role-heading, .kinetic-case-body-copy, .kinetic-case-role-node b, .kinetic-case-role-node strong, .kinetic-case-role-node small', { y: 0 });
+    gsap.set(roleNodes, { scale: 1 });
+    gsap.set(roleBranches, { strokeDashoffset: 0 });
+  };
+
+  const roleTl = gsap.timeline({ paused: true, onComplete: lockRoleResolved });
+  roleTl
+    .to('.kinetic-case-role-heading', { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power2.out' }, 0)
+    .to('.kinetic-case-body-copy', { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power2.out' }, 0.16)
+    .to(roleBranches, { strokeDashoffset: 0, duration: 1.5, ease: 'power2.inOut' }, 0.28);
+
+  ['test', 'source', 'assemble', 'deliver', 'install'].forEach((targetClass, index) => {
+    const t = 0.42 + index * 0.22;
+    roleTl
+      .to(`.kinetic-case-role-node--${targetClass}`, { autoAlpha: 1, scale: 1, duration: 0.36, ease: 'power2.out' }, t)
+      .to(`.kinetic-case-role-node--${targetClass} b, .kinetic-case-role-node--${targetClass} strong, .kinetic-case-role-node--${targetClass} small`, { autoAlpha: 1, y: 0, duration: 0.34, stagger: 0.045, ease: 'power2.out' }, t + 0.08);
+  });
+
+  playOnceOnEnter(roleTl, document.querySelector('.kinetic-case-role-network--flow') || role, 'top 62%');
+
+  gsap.set('.kinetic-case-challenge-copy strong, .kinetic-case-challenge-copy p, .kinetic-case-challenge-line, .kinetic-case-challenge .kinetic-case-handnote, .kinetic-case-challenge .kinetic-case-handwriting', { autoAlpha: 0 });
+  networkItems.nodes.forEach(({ node }) => gsap.set(node, { '--node-opacity': 0, '--node-scale': 0.5, '--network-shift-x': '0px', '--network-shift-y': '0px' }));
+  networkItems.lines.forEach(({ line }) => gsap.set(line, { '--line-opacity': 0, '--line-scale': 0 }));
+
+  const challengeTl = gsap.timeline({ paused: true });
+
+  challengeTl
+    .to('.kinetic-case-challenge-copy strong', { autoAlpha: 1, y: 0, scale: 1, duration: 0.2, ease: 'power2.out' }, 0.1)
+    .to('.kinetic-case-challenge-copy p', { autoAlpha: 1, duration: 0.14, stagger: 0.04 }, 0.22)
+    .to(networkItems.nodes.slice(0, 28).map((item) => item.node), { '--node-opacity': 0.72, '--node-scale': 1, duration: 0.22, stagger: { each: 0.01, from: 'center' } }, 0.28)
+    .to(networkItems.nodes.map((item) => item.node), { '--node-opacity': 0.72, '--node-scale': 1, duration: 0.42, stagger: { each: 0.004, from: 'center' }, ease: 'sine.out' }, 0.46)
+    .to(networkItems.nodes.map((item, index) => item.node), { '--network-shift-x': (index) => `${Math.sin(index * 0.9) * 52}px`, '--network-shift-y': (index) => `${Math.cos(index * 0.7) * 34}px`, duration: 0.28, ease: 'sine.inOut' }, 0.56)
+    .to(networkItems.lines.map((item) => item.line), { '--line-opacity': 0.58, '--line-scale': 1, duration: 0.36, stagger: { each: 0.003, from: 'center' } }, 0.64)
+    .to(networkItems.nodes.slice(60, 88).map((item, index) => item.node), { '--network-shift-x': (index) => `${Math.sin(index) * 96}px`, '--network-shift-y': (index) => `${Math.cos(index * 0.4) * 52}px`, duration: 0.26, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0.76)
+    .to('.kinetic-case-challenge-line, .kinetic-case-challenge .kinetic-case-handnote, .kinetic-case-challenge .kinetic-case-handwriting', { autoAlpha: 1, duration: 0.18, stagger: 0.04 }, 0.86)
+    .to('.kinetic-case-handwriting path', { strokeDashoffset: 0, duration: 0.22, ease: 'none' }, 0.88);
+
+  gsap.set('.kinetic-case-contribution-head', { autoAlpha: 0, y: 36 });
+  gsap.set('.kinetic-case-steps', { '--kinetic-case-sequence-scale': 0, '--kinetic-case-sequence-opacity': 0.88 });
+  gsap.set(contributionSteps, { autoAlpha: 0, y: 24, scale: 0.96 });
+  processItems.points.forEach(({ point }) => gsap.set(point, { '--process-opacity': 0, '--process-scale': 0.58, '--process-y': '30px' }));
+  processItems.lines.forEach(({ line }) => gsap.set(line, { '--process-opacity': 0, '--process-line-scale': 0 }));
+
+  const contributionTl = gsap.timeline({ paused: true });
+
+  contributionTl
+    .to(networkItems.lines.map((item) => item.line), { '--line-opacity': 0.12, '--line-scale': 0.28, duration: 0.16 }, 0)
+    .to(networkItems.nodes.map((item, index) => item.node), { '--node-opacity': (index) => (index % 6 === 0 ? 0.42 : 0.06), '--network-shift-x': '0px', '--network-shift-y': '0px', duration: 0.2 }, 0)
+    .to('.kinetic-case-contribution-head', { autoAlpha: 1, y: 0, duration: 0.14 }, 0.04)
+    .to('.kinetic-case-steps', { '--kinetic-case-sequence-opacity': 1, duration: 0.08 }, 0.08);
+
+  contributionSteps.forEach((step, index) => {
+    const t = 0.14 + index * 0.13;
+    contributionTl
+      .to(step, { autoAlpha: 1, y: 0, scale: 1, duration: 0.11, ease: 'power2.out' }, t)
+      .to('.kinetic-case-steps', { '--kinetic-case-sequence-scale': index / 5, duration: 0.09, ease: 'none' }, t + 0.07);
+    if (index > 0) {
+      contributionTl.to(contributionSteps[index - 1], { autoAlpha: 0.72, duration: 0.08 }, t + 0.02);
+    }
+  });
+
+  contributionTl
+    .to('.kinetic-case-steps', { '--kinetic-case-sequence-scale': 1, duration: 0.12, ease: 'none' }, 0.88)
+    .to(contributionSteps, { autoAlpha: 1, scale: 1, duration: 0.14, stagger: 0.018 }, 0.9);
+
+  gsap.set('.kinetic-case-outcome-copy, .kinetic-case-outcome-ending, .kinetic-case-outcome-detail', { autoAlpha: 0, y: 28 });
+  if (outcomeImage) gsap.set(outcomeImage, { clipPath: 'inset(0% 45% 0% 45%)', scale: 1.05, '--kinetic-case-outcome-line-scale': 0, '--kinetic-case-outcome-line-opacity': 0 });
+  gsap.set(outcomeNodes, { y: (index) => `${Math.sin(index * 0.74) * 18}px`, '--vline-opacity': 1 });
+
+  const outcomeTl = gsap.timeline({ paused: true });
+
+  outcomeTl
+    .to(processItems.points.map((item) => item.point), { '--process-opacity': 0.16, duration: 0.12 }, 0)
+    .to(processItems.lines.map((item) => item.line), { '--process-opacity': 0.12, duration: 0.12 }, 0)
+    .to(installLines, { autoAlpha: 0.42, scaleY: 1, duration: 0.75, stagger: { each: 0.006, from: 'center' }, ease: 'sine.inOut' }, 0.1)
+    .to(installLines, { y: (index) => `${Math.sin(index * 0.4) * 22}px`, duration: 0.9, ease: 'sine.inOut' }, 0.25)
+    .to(outcomeImage, { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1.1, ease: 'power3.out' }, 0.18)
+    .to(outcomeNodes, { top: '50%', y: 0, duration: 1.85, stagger: { each: 0.045, from: 'center' }, ease: 'power2.inOut' }, 0.42)
+    .to(outcomeImage, { '--kinetic-case-outcome-line-scale': 1, '--kinetic-case-outcome-line-opacity': 1, duration: 1.25, ease: 'power2.inOut' }, 0.86)
+    .to(outcomeNodes.filter((_, index) => index % 3 === 0), { '--vline-opacity': 0.46, duration: 0.9, ease: 'sine.out' }, 1.32)
+    .to(installLines, { autoAlpha: 0, scaleY: 0.35, duration: 0.65, stagger: { each: 0.004, from: 'edges' } }, 1.28)
+    .to('.kinetic-case-outcome-copy', { autoAlpha: 1, y: 0, duration: 0.72, ease: 'power2.out' }, 1.0)
+    .to('.kinetic-case-outcome-ending', { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power2.out' }, 1.82);
+
+  ScrollTrigger.create({
+    trigger: outcomeImage || outcome,
+    start: 'top 66%',
+    once: true,
+    onEnter: () => outcomeTl.play(0),
+  });
+
+  playOnceOnEnter(challengeTl, networkField || challenge, 'top 64%');
+  playOnceOnEnter(contributionTl, document.querySelector('.kinetic-case-steps') || contribution, 'top 64%');
+
+  const refresh = () => ScrollTrigger.refresh();
+  window.addEventListener('load', refresh, { once: true });
+
+  progressLinks.forEach((link) => {
+    link.addEventListener('click', (event) => {
+      const target = document.querySelector(link.getAttribute('href'));
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+};
+
+
+const setupSnowDomePage = () => {
+  const page = document.querySelector('[data-snow-page]');
+  if (!page) return;
+
+  const reduceSnowMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const snowMobile = window.matchMedia('(max-width: 780px)').matches;
+  const snowGsapReady = Boolean(window.gsap && window.ScrollTrigger);
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const smooth01 = (v) => { const t = clamp01(v); return t*t*(3-2*t); };
+  const seeded = (i) => { const v = Math.sin(i*12.9898)*43758.5453; return v-Math.floor(v); };
+
+  const createSnowHero = () => {
+    const field = document.querySelector('[data-snow-particle-field]'); if (!field) return;
+    const canvas = document.createElement('canvas'); canvas.className='snow-particle-canvas'; canvas.setAttribute('aria-hidden','true');
+    const ctx = canvas.getContext('2d',{alpha:true}); if (!ctx) return; field.replaceChildren(canvas);
+    const count = snowMobile ? 62 : 112;
+    let w=1,h=1,dpr=1,particles=[],last=performance.now();
+    const pointer={active:false,x:0,y:0};
+
+    const build=()=>{particles=Array.from({length:count},(_,i)=>{const ds=seeded(i+51),depth=ds>.76?1:ds>.31?0:-1,participates=seeded(i+77)<.66,interior=participates&&seeded(i+133)<.2;return{x:seeded(i+11)*w,y:seeded(i+29)*h,originX:seeded(i+11)*w,originY:seeded(i+29)*h,vx:0,vy:0,depth,participates,interior,size:depth===1?2.4+seeded(i+91)*2.5:depth===0?1.3+seeded(i+91)*1.6:.75+seeded(i+91),opacity:depth===1?.72:depth===0?.5:.28,driftX:(seeded(i+121)-.5)*.13,driftY:.035+seeded(i+143)*.085,phase:seeded(i+167)*Math.PI*2,domeT:seeded(i+181),domeBand:(seeded(i+203)-.5)*2,interiorX:seeded(i+229),interiorY:seeded(i+247)}})};
+    const resize=()=>{const r=field.getBoundingClientRect();w=Math.max(1,Math.round(r.width));h=Math.max(1,Math.round(r.height));dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);canvas.style.width=`${w}px`;canvas.style.height=`${h}px`;ctx.setTransform(dpr,0,0,dpr,0,0);build()};
+    const amount=(time)=>{const p=(time%16000)/16000;if(p<.24)return 0;if(p<.50)return smooth01((p-.24)/.26);if(p<.67)return 1;if(p<.93)return 1-smooth01((p-.67)/.26);return 0};
+    const domeTarget=(p)=>{const a=Math.PI+p.domeT*Math.PI,cx=w*.57,cy=h*.69,rx=w*.39,ry=h*.39,t=p.domeBand*h*.11;return{x:cx+Math.cos(a)*(rx+t),y:cy+Math.sin(a)*(ry+t*.42)}};
+    const interiorTarget=(p)=>{const nx=p.interiorX,arch=Math.sin(nx*Math.PI*6+p.phase)*h*.018+Math.sin(nx*Math.PI*13)*h*.01;return{x:w*(.40+nx*.34),y:h*.685+arch+p.interiorY*h*.06}};
+
+    const update=(time,dt)=>{const s=amount(time);particles.forEach(p=>{p.originX+=p.driftX*dt;p.originY+=p.driftY*dt;if(p.originY>h+18)p.originY=-18;if(p.originX<-18)p.originX=w+18;if(p.originX>w+18)p.originX=-18;let tx=p.originX,ty=p.originY;const off=p.depth===1?.08:p.depth===-1?-.08:0,local=clamp01(s+off);if(p.participates&&local>0){const t=p.interior?interiorTarget(p):domeTarget(p);tx=p.originX+(t.x-p.originX)*local;ty=p.originY+(t.y-p.originY)*local}if(pointer.active&&!snowMobile){const dx=tx-pointer.x,dy=ty-pointer.y,d=Math.hypot(dx,dy),r=120;if(d>0&&d<r){const f=Math.pow(1-d/r,2);tx+=(dx/d)*f*8;ty+=(dy/d)*f*6}}const spring=p.depth===1?.018:p.depth===-1?.009:.013;p.vx+=(tx-p.x)*spring;p.vy+=(ty-p.y)*spring;p.vx*=.92;p.vy*=.92;p.x+=p.vx*dt;p.y+=p.vy*dt})};
+    const paint=(time)=>{ctx.clearRect(0,0,w,h);const s=amount(time);if(s>.62){const pts=particles.filter(p=>p.participates&&!p.interior).sort((a,b)=>a.domeT-b.domeT);ctx.save();ctx.lineWidth=.55;ctx.strokeStyle=`rgba(112,145,205,${.045*s})`;for(let i=0;i<pts.length-7;i+=8){const a=pts[i],b=pts[i+6];ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2,Math.min(a.y,b.y)-6,b.x,b.y);ctx.stroke()}ctx.restore()}particles.forEach(p=>{if(p.depth!==1)return;const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*7);g.addColorStop(0,'rgba(255,255,255,.27)');g.addColorStop(.34,'rgba(147,178,224,.11)');g.addColorStop(1,'rgba(147,178,224,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.size*7,0,Math.PI*2);ctx.fill()});particles.forEach(p=>{ctx.globalAlpha=p.opacity;ctx.fillStyle=p.depth===1?'rgba(255,255,255,.96)':p.depth===0?'rgba(105,140,204,.72)':'rgba(78,98,144,.42)';ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1};
+    const draw=(time)=>{const delta=Math.min(time-last,34);last=time;update(time,delta/16.667);paint(time);if(!reduceSnowMotion)requestAnimationFrame(draw)};
+    if(!snowMobile){field.addEventListener('pointermove',e=>{const r=field.getBoundingClientRect();pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top;pointer.active=true},{passive:true});field.addEventListener('pointerleave',()=>{pointer.active=false})}
+    resize();window.addEventListener('resize',resize,{passive:true});if(reduceSnowMotion)paint(9000);else requestAnimationFrame(draw);
+  };
+
+  const createContributionNetwork = () => {
+    const wrap=document.querySelector('[data-snow-contribution-network]');if(!wrap)return;const canvas=wrap.querySelector('canvas');if(!canvas)return;const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return;
+    let w=1,h=1,dpr=1;const count=snowMobile?9:18;const lines=Array.from({length:count},(_,i)=>({phase:i/Math.max(1,count-1),sourceIndex:i%3,offset:Math.sin(i*2.11)*24,alpha:.105+(i%4)*.018}));
+    const resize=()=>{const r=wrap.getBoundingClientRect();w=Math.max(1,Math.round(r.width));h=Math.max(1,Math.round(r.height));dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);canvas.style.width=`${w}px`;canvas.style.height=`${h}px`;ctx.setTransform(dpr,0,0,dpr,0,0)};
+    const paint=(time)=>{ctx.clearRect(0,0,w,h);const sy=[h*.22,h*.5,h*.78];lines.forEach((line,i)=>{const source=sy[line.sourceIndex],wobble=reduceSnowMotion?0:Math.sin(time*.00042+line.phase*8.4)*7;ctx.beginPath();ctx.moveTo(0,source);ctx.bezierCurveTo(w*.18,source+line.offset,w*.34,h*(.5+(line.phase-.5)*.52)+wobble,w*.52,h*(.5+(line.phase-.5)*.34));ctx.bezierCurveTo(w*.69,h*(.5-(line.phase-.5)*.27)-wobble,w*.84,h*(.5+(line.phase-.5)*.12),w,h*.5);ctx.strokeStyle=`rgba(78,116,197,${line.alpha})`;ctx.lineWidth=i%5===0?.95:.72;ctx.stroke()});for(let i=0;i<32;i++){const t=i/31,x=w*(.25+t*.57),env=1-Math.abs(t-.5)*1.45,y=h*(.5+Math.sin(i*1.68+(reduceSnowMotion?0:time*.00036))*.18*Math.max(.25,env));ctx.fillStyle=i%6===0?'rgba(76,112,197,.56)':'rgba(112,141,200,.3)';ctx.beginPath();ctx.arc(x,y,i%6===0?2.05:1.2,0,Math.PI*2);ctx.fill()}};
+    const draw=(time)=>{paint(time);if(!reduceSnowMotion)requestAnimationFrame(draw)};resize();window.addEventListener('resize',resize,{passive:true});if(reduceSnowMotion)paint(0);else requestAnimationFrame(draw);
+  };
+
+  createSnowHero();
+  createContributionNetwork();
+
+  const explore=document.querySelector('[data-snow-explore]');if(explore)explore.addEventListener('click',()=>{const role=document.querySelector('#snow-role');if(role)role.scrollIntoView({behavior:reduceSnowMotion?'auto':'smooth',block:'start'})});
+  if(!snowGsapReady||reduceSnowMotion)return;
+
+  const {gsap,ScrollTrigger}=window;gsap.registerPlugin(ScrollTrigger);
+  const once=(tl,trigger,start='top 64%')=>{if(tl&&trigger)ScrollTrigger.create({trigger,start,once:true,onEnter:()=>tl.play(0)})};
+
+  const rolePaths=gsap.utils.toArray('.snow-role-curve'),roleNodes=gsap.utils.toArray('.snow-role-node');rolePaths.forEach(path=>{const len=path.getTotalLength();gsap.set(path,{strokeDasharray:len,strokeDashoffset:len})});gsap.set(roleNodes,{autoAlpha:0,y:20,scale:.88});const roleTl=gsap.timeline({paused:true}).to(rolePaths,{strokeDashoffset:0,duration:1.45,stagger:.08,ease:'sine.inOut'}).to(roleNodes,{autoAlpha:1,y:0,scale:1,duration:.62,stagger:.14,ease:'power2.out'},.32);once(roleTl,document.querySelector('[data-snow-role-flow]'));
+
+  const stages=gsap.utils.toArray('.snow-challenge-stage');gsap.set(stages,{autoAlpha:0,y:26});const challengeTl=gsap.timeline({paused:true}).to(stages,{autoAlpha:1,y:0,duration:.72,stagger:.16,ease:'power2.out'});once(challengeTl,document.querySelector('[data-snow-challenge-system]'));
+
+  const inputs=gsap.utils.toArray('.snow-contribution-input'),network=document.querySelector('.snow-contribution-network'),finalExp=document.querySelector('.snow-final-experience');gsap.set(inputs,{autoAlpha:0,x:-20});if(network)gsap.set(network,{autoAlpha:0,scaleX:.72,transformOrigin:'left center'});if(finalExp)gsap.set(finalExp,{autoAlpha:0,scale:.84});const contributionTl=gsap.timeline({paused:true}).to(inputs,{autoAlpha:1,x:0,duration:.56,stagger:.13,ease:'power2.out'}).to(network,{autoAlpha:1,scaleX:1,duration:1.1,ease:'sine.inOut'},.38).to(finalExp,{autoAlpha:1,scale:1,duration:.72,ease:'power3.out'},1.05);once(contributionTl,document.querySelector('[data-snow-contribution-system]'));
+
+  const main=document.querySelector('.snow-outcome-main'),detail=document.querySelector('.snow-outcome-detail');if(main)gsap.to(main,{clipPath:'inset(0% 0% 0% 0%)',scale:1,duration:1.45,ease:'power4.out',scrollTrigger:{trigger:main,start:'top 66%',once:true}});if(detail)gsap.to(detail,{autoAlpha:1,y:0,duration:.72,ease:'power2.out',scrollTrigger:{trigger:detail,start:'top 72%',once:true}});
+
+  const sections=Array.from(document.querySelectorAll('[data-snow-section]')),links=Array.from(document.querySelectorAll('.snow-progress a'));sections.forEach((section,index)=>ScrollTrigger.create({trigger:section,start:'top center',end:'bottom center',onToggle:self=>{if(self.isActive)links.forEach((link,i)=>link.classList.toggle('is-active',i===index))}}));links.forEach(link=>link.addEventListener('click',e=>{const target=document.querySelector(link.getAttribute('href'));if(!target)return;e.preventDefault();target.scrollIntoView({behavior:'smooth',block:'start'})}));window.addEventListener('load',()=>ScrollTrigger.refresh(),{once:true});
+};
+
 setupCaseReveals();
 setupCaseNavigation();
 setupPageTransitions();
 setupWorkSwitcher();
+setupKineticCasePage();
+setupSnowDomePage();
 
 document.querySelectorAll("[data-back-top]").forEach((link) => {
   link.addEventListener("click", (event) => {
