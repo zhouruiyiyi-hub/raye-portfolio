@@ -266,9 +266,80 @@ const clearHomeProjectsColorTransition = () => {
   homeProjectsColorTimers = [];
   homeProjectsTransitioning = false;
   document.documentElement.classList.remove("home-content-leaving", "home-projects-transitioning");
+
   mixLayer?.classList.remove("is-active", "is-flowing", "is-settled", "is-projects-background");
   projectForeground().forEach((element) => element.classList.remove("is-surfacing"));
 };
+
+const historyForeground = () =>
+  document.querySelectorAll(".site-shell, .works-shell, .case-shell, .case-page .topline, .works-page .topline");
+
+const clearHistoryForegroundOverrides = () => {
+  historyForeground().forEach((element) => {
+    element.style.removeProperty("opacity");
+    element.style.removeProperty("filter");
+    element.style.removeProperty("transform");
+    void element.offsetWidth;
+  });
+};
+
+const restoreStableHistoryState = () => {
+  body.classList.remove(
+    "is-page-exiting",
+    "is-entering",
+    "is-projects-entry",
+    "is-work-changing",
+    "is-work-settling"
+  );
+  document.documentElement.classList.remove("home-content-leaving", "home-projects-transitioning");
+
+  historyForeground().forEach((element) => {
+    element.getAnimations().forEach((animation) => animation.cancel());
+    element.style.setProperty("opacity", "1", "important");
+    element.style.setProperty("filter", "none", "important");
+    element.style.setProperty("transform", "none", "important");
+  });
+
+  document.querySelectorAll(".work-fly-image, .work-transition-canvas").forEach((element) => element.remove());
+  document.querySelector("[data-work-switcher]")?.style.removeProperty("--work-copy-shift");
+  document.querySelector("[data-work-link]")?.classList.remove("is-revealing");
+
+  if (!homeView) return;
+
+  clearHomeProjectsColorTransition();
+
+  if (window.location.hash === "#projects") {
+    body.classList.remove("is-about", "is-contact");
+    body.classList.add("is-projects");
+    mixLayer?.classList.add("is-active", "is-settled", "is-projects-background");
+    projectForeground().forEach((element) => element.classList.add("is-surfacing"));
+  } else if (window.location.hash === "#about") {
+    showAbout();
+  } else if (window.location.hash === "#contact") {
+    showContact();
+  } else {
+    showHome();
+  }
+};
+
+window.addEventListener("pageshow", (event) => {
+  const hasRestoredTransitionState =
+    body.classList.contains("is-page-exiting") ||
+    body.classList.contains("is-work-changing") ||
+    body.classList.contains("is-work-settling") ||
+    document.documentElement.classList.contains("home-projects-transitioning") ||
+    document.documentElement.classList.contains("home-content-leaving");
+
+  const navigationEntry = window.performance.getEntriesByType("navigation")[0];
+  const isHistoryNavigation = navigationEntry?.type === "back_forward";
+
+  if (!event.persisted && !isHistoryNavigation && !hasRestoredTransitionState) return;
+  restoreStableHistoryState();
+});
+
+window.addEventListener("popstate", () => {
+  window.requestAnimationFrame(restoreStableHistoryState);
+});
 
 const openProjects = (event) => {
   if (event) event.preventDefault();
@@ -513,6 +584,7 @@ const setupPageTransitions = () => {
       }
 
       event.preventDefault();
+      clearHistoryForegroundOverrides();
       body.classList.add("is-page-exiting");
       window.setTimeout(() => {
         window.location.href = destination.href;
@@ -2690,6 +2762,11 @@ const setupSnowDomePage = () => {
 
   const sections=Array.from(document.querySelectorAll('[data-snow-section]')),links=Array.from(document.querySelectorAll('.snow-progress a'));sections.forEach((section,index)=>ScrollTrigger.create({trigger:section,start:'top center',end:'bottom center',onToggle:self=>{if(self.isActive)links.forEach((link,i)=>link.classList.toggle('is-active',i===index))}}));links.forEach(link=>link.addEventListener('click',e=>{const target=document.querySelector(link.getAttribute('href'));if(!target)return;e.preventDefault();target.scrollIntoView({behavior:'smooth',block:'start'})}));window.addEventListener('load',()=>ScrollTrigger.refresh(),{once:true});
 };
+
+const initialNavigationEntry = window.performance.getEntriesByType("navigation")[0];
+if (initialNavigationEntry?.type === "back_forward") {
+  restoreStableHistoryState();
+}
 
 setupCaseReveals();
 setupCaseNavigation();
