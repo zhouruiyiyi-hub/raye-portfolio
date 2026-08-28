@@ -283,6 +283,29 @@ const clearHistoryForegroundOverrides = () => {
   });
 };
 
+let historyVisualTransition = null;
+let lastHistoryVisualTransitionAt = -Infinity;
+
+const playHistoryRestoreTransition = () => {
+  if (reduceMotion || typeof body.animate !== "function") return;
+
+  const now = window.performance.now();
+  if (now - lastHistoryVisualTransitionAt < 400) return;
+  lastHistoryVisualTransitionAt = now;
+
+  historyVisualTransition?.cancel();
+  historyVisualTransition = body.animate(
+    [
+      { opacity: 0.9, filter: "blur(1.5px)" },
+      { opacity: 1, filter: "blur(0px)" },
+    ],
+    {
+      duration: 150,
+      easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
+    }
+  );
+};
+
 const restoreStableHistoryState = () => {
   body.classList.remove(
     "is-page-exiting",
@@ -303,6 +326,7 @@ const restoreStableHistoryState = () => {
   document.querySelectorAll(".work-fly-image, .work-transition-canvas").forEach((element) => element.remove());
   document.querySelector("[data-work-switcher]")?.style.removeProperty("--work-copy-shift");
   document.querySelector("[data-work-link]")?.classList.remove("is-revealing");
+  playHistoryRestoreTransition();
 
   if (!homeView) return;
 
@@ -636,6 +660,14 @@ const setupWorkSwitcher = () => {
       image: "assets/me-we/cover.jpg",
       href: "project-me-we.html",
       alt: "ME&WE performer wearing mirrored and sensory-organ stickers during the participatory performance.",
+    },
+    {
+      id: "seed",
+      title: "SEED",
+      meta: "2021 - handcrafted object / material / character making",
+      image: "assets/seed/cover.png",
+      href: "project-seed.html",
+      alt: "SEED handcrafted character family arranged together in a small imagined world.",
     },
     {
       id: "soft-armor",
