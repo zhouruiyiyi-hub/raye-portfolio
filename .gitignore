@@ -1,1 +1,6 @@
 .DS_Store
+
+# Claude / local-only
+CLAUDE.local.md
+.claude-tmp/
+Claude outputs/

@@ -11,7 +11,34 @@ const openButtons = document.querySelectorAll("[data-open-projects]");
 const closeButton = document.querySelector("[data-close-projects]");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const touchVisualMode = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+// Colour-flow look: phones, plus narrow windows (so Safari's responsive mode shows the phone version).
+const flowMobile = touchVisualMode || window.matchMedia("(max-width: 780px)").matches;
 const mobileWorkMode = window.matchMedia("(max-width: 1024px), (hover: none) and (pointer: coarse)").matches;
+const internalTransitionStorageKey = "portfolio-internal-transition";
+const supportsCrossDocumentViewTransitions =
+  reduceMotion === false &&
+  touchVisualMode === false &&
+  "onpageswap" in window &&
+  "onpagereveal" in window &&
+  window.CSS?.supports("view-transition-name", "internal-atmosphere");
+
+let hasInternalArrival = false;
+let internalArrivalMode = "";
+
+try {
+  internalArrivalMode = window.sessionStorage.getItem(internalTransitionStorageKey) || "";
+  hasInternalArrival = ["view", "fallback", "1"].includes(internalArrivalMode);
+  if (hasInternalArrival) {
+    window.sessionStorage.removeItem(internalTransitionStorageKey);
+    body.classList.add("is-internal-arrival");
+    if (internalArrivalMode === "view") {
+      document.documentElement.classList.add("is-internal-navigation");
+    }
+  }
+} catch (error) {
+  hasInternalArrival = false;
+  internalArrivalMode = "";
+}
 
 requestAnimationFrame(() => {
   requestAnimationFrame(() => {
@@ -26,6 +53,10 @@ let currentY = 0;
 let movingTimer = 0;
 let lastTrailTime = 0;
 let mixTrails = [];
+// Idle flow (2026-11): when the mouse is still, the home colours keep drifting.
+let lastPointerActivity = -Infinity;
+const IDLE_FLOW_DELAY = 1200;
+const isIdleFlow = (time) => flowMobile || time - lastPointerActivity > IDLE_FLOW_DELAY;
 let lastPointerX = window.innerWidth * 0.5;
 let lastPointerY = window.innerHeight * 0.5;
 
@@ -37,6 +68,7 @@ const updateLookTarget = (event) => {
   const y = event.clientY / window.innerHeight - 0.5;
   targetX = x;
   targetY = y;
+  lastPointerActivity = performance.now();
 
   body.classList.add("is-moving");
   window.clearTimeout(movingTimer);
@@ -84,6 +116,8 @@ const createMixField = () => {
   let lastTime = performance.now();
   let lastAutoTrailTime = performance.now();
   const autoSeed = Math.random() * Math.PI * 2;
+  let lastVisibilityCheck = 0;
+  let canvasHidden = false;
 
   const colors = [
     [91, 197, 230],
@@ -92,7 +126,9 @@ const createMixField = () => {
   ];
 
   const resize = () => {
-    ratio = Math.min(window.devicePixelRatio || 1, 2);
+    // Soft gradient blobs look the same at low resolution; drawing at full
+    // device resolution was the main cause of stutter (2026-11 perf fix).
+    ratio = Math.min(window.devicePixelRatio || 1, 2) * 0.5;
     width = window.innerWidth;
     height = window.innerHeight;
     mixCanvas.width = Math.floor(width * ratio);
@@ -134,6 +170,15 @@ const createMixField = () => {
   };
 
   const draw = (time) => {
+    if (time - lastVisibilityCheck > 120) {
+      lastVisibilityCheck = time;
+      canvasHidden = document.hidden || getComputedStyle(mixCanvas).opacity === "0";
+    }
+    if (canvasHidden) {
+      lastTime = time;
+      requestAnimationFrame(draw);
+      return;
+    }
     const delta = Math.min(time - lastTime, 48);
     lastTime = time;
     context.clearRect(0, 0, width, height);
@@ -146,14 +191,14 @@ const createMixField = () => {
     ];
 
     ambient.forEach((blob) => {
-      const mobileBoost = touchVisualMode ? 1.58 : 1;
-      const x = width * blob.x + Math.sin(time * 0.00086 + blob.phase) * width * (touchVisualMode ? 0.18 : 0.075);
-      const y = height * blob.y + Math.cos(time * 0.00074 + blob.phase) * height * (touchVisualMode ? 0.16 : 0.075);
-      const radius = Math.min(width, height) * (blob.r + Math.sin(time * 0.00072 + blob.phase) * (touchVisualMode ? 0.075 : 0.035));
+      const mobileBoost = flowMobile ? 1.58 : 1;
+      const x = width * blob.x + Math.sin(time * 0.00086 + blob.phase) * width * (flowMobile ? 0.18 : 0.075);
+      const y = height * blob.y + Math.cos(time * 0.00074 + blob.phase) * height * (flowMobile ? 0.16 : 0.075);
+      const radius = Math.min(width, height) * (blob.r + Math.sin(time * 0.00072 + blob.phase) * (flowMobile ? 0.075 : 0.035));
       drawGradientBlob(x, y, radius, blob.color, 0.26 * mobileBoost);
     });
 
-    if (touchVisualMode && time - lastAutoTrailTime > 400) {
+    if (isIdleFlow(time) && time - lastAutoTrailTime > (flowMobile ? 400 : 650)) {
       const phase = time * 0.00078 + autoSeed;
       const x = width * (0.5 + Math.sin(phase) * 0.46 + Math.sin(phase * 0.43) * 0.13);
       const y = height * (0.52 + Math.cos(phase * 0.82) * 0.39 + Math.sin(phase * 0.31) * 0.11);
@@ -173,6 +218,7 @@ const createMixField = () => {
         driftX: (Math.random() - 0.5) * 0.42,
         driftY: (Math.random() - 0.5) * 0.34,
         colorIndex: Math.floor(Math.random() * 3),
+        auto: true,
       });
 
       lastAutoTrailTime = time;
@@ -192,14 +238,17 @@ const createMixField = () => {
       const easeOut = 1 - Math.pow(progress, 2);
       trail.radius *= 1 + progress * 0.0009;
       const radius = trail.radius * (1 + progress * 0.32);
-      const alpha = (touchVisualMode ? 0.62 : 0.3) * easeOut;
-      drawGradientWake(trail, colors[trail.colorIndex], alpha, touchVisualMode ? 1.42 : 1);
+      // Auto trails fade in instead of popping in at full strength (removes white flashes).
+      const fadeIn = trail.auto ? Math.min(1, trail.age / 900) : 1;
+      const softIn = fadeIn * fadeIn * (3 - 2 * fadeIn);
+      const alpha = (flowMobile ? 0.62 : trail.auto ? 0.3 : 0.3) * easeOut * softIn;
+      drawGradientWake(trail, colors[trail.colorIndex], alpha, flowMobile ? 1.42 : 1);
       drawGradientBlob(
         trail.x + Math.cos(trail.angle + Math.PI * 0.55) * radius * 0.18,
         trail.y + Math.sin(trail.angle + Math.PI * 0.55) * radius * 0.18,
         radius * 0.62,
         colors[(trail.colorIndex + 1) % colors.length],
-        alpha * (touchVisualMode ? 1 : 0.68)
+        alpha * (flowMobile ? 1 : 0.68)
       );
       return true;
     });
@@ -213,13 +262,13 @@ const createMixField = () => {
 };
 
 const animateLook = () => {
-  if (touchVisualMode && homeSurface && !reduceMotion) {
+  if (flowMobile && homeSurface && !reduceMotion) {
     const time = performance.now();
     targetX = Math.sin(time * 0.00068) * 0.42 + Math.sin(time * 0.00031 + 1.4) * 0.2;
     targetY = Math.cos(time * 0.00058 + 0.7) * 0.34 + Math.sin(time * 0.00036) * 0.15;
   }
 
-  const speed = touchVisualMode ? 0.072 : (body.classList.contains("is-moving") ? 0.095 : 0.035);
+  const speed = flowMobile ? 0.072 : (body.classList.contains("is-moving") ? 0.095 : 0.035);
   currentX += (targetX - currentX) * speed;
   currentY += (targetY - currentY) * speed;
 
@@ -272,7 +321,9 @@ const clearHomeProjectsColorTransition = () => {
 };
 
 const historyForeground = () =>
-  document.querySelectorAll(".site-shell, .works-shell, .case-shell, .case-page .topline, .works-page .topline");
+  document.querySelectorAll(
+    ".site-shell, .works-shell, .case-shell, .kinetic-case-shell, .snow-shell, .case-page .topline, .works-page .topline"
+  );
 
 const clearHistoryForegroundOverrides = () => {
   historyForeground().forEach((element) => {
@@ -312,15 +363,24 @@ const restoreStableHistoryState = () => {
     "is-entering",
     "is-projects-entry",
     "is-work-changing",
-    "is-work-settling"
+    "is-work-settling",
+    "is-internal-transition-out",
+    "is-internal-arrival",
+    "is-internal-settling"
   );
-  document.documentElement.classList.remove("home-content-leaving", "home-projects-transitioning");
+  document.documentElement.classList.remove(
+    "home-content-leaving",
+    "home-projects-transitioning",
+    "is-internal-navigation"
+  );
 
   historyForeground().forEach((element) => {
     element.getAnimations().forEach((animation) => animation.cancel());
     element.style.setProperty("opacity", "1", "important");
     element.style.setProperty("filter", "none", "important");
-    element.style.setProperty("transform", "none", "important");
+    // The top bar's transform is driven by the headroom behaviour; don't lock it.
+    if (element.matches(".topline")) element.style.removeProperty("transform");
+    else element.style.setProperty("transform", "none", "important");
   });
 
   document.querySelectorAll(".work-fly-image, .work-transition-canvas").forEach((element) => element.remove());
@@ -349,8 +409,11 @@ const restoreStableHistoryState = () => {
 window.addEventListener("pageshow", (event) => {
   const hasRestoredTransitionState =
     body.classList.contains("is-page-exiting") ||
+    body.classList.contains("is-internal-transition-out") ||
+    body.classList.contains("is-internal-settling") ||
     body.classList.contains("is-work-changing") ||
     body.classList.contains("is-work-settling") ||
+    document.documentElement.classList.contains("is-internal-navigation") ||
     document.documentElement.classList.contains("home-projects-transitioning") ||
     document.documentElement.classList.contains("home-content-leaving");
 
@@ -363,6 +426,21 @@ window.addEventListener("pageshow", (event) => {
 
 window.addEventListener("popstate", () => {
   window.requestAnimationFrame(restoreStableHistoryState);
+});
+
+window.addEventListener("pagereveal", (event) => {
+  if (!document.documentElement.classList.contains("is-internal-navigation")) return;
+
+  const finish = () => {
+    document.documentElement.classList.remove("is-internal-navigation");
+    body.classList.remove("is-internal-arrival", "is-internal-settling");
+  };
+
+  if (event.viewTransition) {
+    event.viewTransition.finished.finally(finish);
+  } else {
+    window.setTimeout(finish, 850);
+  }
 });
 
 const openProjects = (event) => {
@@ -437,6 +515,7 @@ const openProjects = (event) => {
 };
 
 const closeProjects = () => {
+  markQuickReturn();
   clearHomeProjectsColorTransition();
   body.classList.remove("is-projects");
   body.classList.remove("is-about", "is-contact");
@@ -453,7 +532,20 @@ const showContact = () => {
   body.classList.add("is-contact");
 };
 
+let quickReturnTimer = 0;
+const markQuickReturn = () => {
+  // Returning home should feel immediate (2026-11): shorten the exit transitions.
+  if (!body.classList.contains("is-projects") && !body.classList.contains("is-about") && !body.classList.contains("is-contact")) return;
+  document.documentElement.classList.add("is-quick-return");
+  window.clearTimeout(quickReturnTimer);
+  quickReturnTimer = window.setTimeout(() => document.documentElement.classList.remove("is-quick-return"), 650);
+};
+
 const showHome = () => {
+  markQuickReturn();
+  // Also retire the Projects colour background; after a refresh on #projects it was
+  // left running behind the home page, doubling the heavy blurred layers (slow in Safari).
+  if (body.classList.contains("is-projects")) clearHomeProjectsColorTransition();
   body.classList.remove("is-projects", "is-projects-entry", "is-about", "is-contact");
 };
 
@@ -576,7 +668,25 @@ const setupCaseNavigation = () => {
 };
 
 const setupPageTransitions = () => {
-  if (body.classList.contains("is-entering")) {
+  let internalPageTransitioning = false;
+
+  if (
+    hasInternalArrival &&
+    internalArrivalMode === "view" &&
+    supportsCrossDocumentViewTransitions
+  ) {
+    body.classList.remove("is-entering", "is-internal-arrival");
+  } else if (hasInternalArrival && reduceMotion === false) {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        body.classList.add("is-internal-settling");
+        body.classList.remove("is-entering", "is-internal-arrival");
+        window.setTimeout(() => {
+          body.classList.remove("is-internal-settling");
+        }, 500);
+      });
+    });
+  } else if (body.classList.contains("is-entering")) {
     window.setTimeout(() => {
       body.classList.remove("is-entering");
     }, reduceMotion ? 0 : 80);
@@ -592,6 +702,10 @@ const setupPageTransitions = () => {
     link.addEventListener("click", (event) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (link.target && link.target !== "_self") return;
+      if (internalPageTransitioning) {
+        event.preventDefault();
+        return;
+      }
 
       const href = link.getAttribute("href");
       if (!href) return;
@@ -609,10 +723,24 @@ const setupPageTransitions = () => {
 
       event.preventDefault();
       clearHistoryForegroundOverrides();
-      body.classList.add("is-page-exiting");
+      internalPageTransitioning = true;
+
+      if (reduceMotion === false) {
+        const transitionMode = supportsCrossDocumentViewTransitions ? "view" : "fallback";
+        try {
+          window.sessionStorage.setItem(internalTransitionStorageKey, transitionMode);
+        } catch (error) {
+          // Navigation still works when session storage is unavailable.
+        }
+        if (transitionMode === "view") {
+          document.documentElement.classList.add("is-internal-navigation");
+        }
+      }
+
+      body.classList.add("is-page-exiting", "is-internal-transition-out");
       window.setTimeout(() => {
         window.location.href = destination.href;
-      }, reduceMotion ? 0 : 460);
+      }, reduceMotion ? 0 : supportsCrossDocumentViewTransitions ? 120 : 300);
     });
   });
 };
@@ -678,6 +806,8 @@ const setupWorkSwitcher = () => {
       alt: "Soft Armor wearable object covering the face and head in pale pink and blue textures.",
     },
   ];
+
+  renderMobileWorksList(workSwitcher, works);
 
   const initialWorkId = new URLSearchParams(window.location.search).get("work");
   const initialWorkIndex = works.findIndex((work) => work.id === initialWorkId);
@@ -2818,3 +2948,461 @@ document.querySelectorAll("[data-back-top]").forEach((link) => {
     window.history.pushState(null, "", "#home");
   });
 });
+
+
+/* Mobile refinements (2026-11): Creative Works on phones —
+   one work per screen with snap scrolling, plus a floating 01 / 07 index. */
+function renderMobileWorksList(container, works) {
+  // Phone covers (vertical crop). Desktop keeps the original landscape covers.
+  const MOBILE_WORK_COVERS = {
+    reflection: { focus: "25% 50%" },
+    "due-to": { image: "assets/due-to/side-interaction.jpg" },
+    "paper-cube": { image: "assets/paper-cube/magnetic-blocks.jpg" },
+    "me-we": { focus: "56% 50%" },
+    seed: { focus: "55% 50%" },
+    "soft-armor": { image: "assets/holic/portrait-front.jpg" },
+  };
+  if (!container || container.querySelector(".works-mobile-list")) return;
+  const pad = (n) => String(n).padStart(2, "0");
+  const total = pad(works.length);
+
+  const list = document.createElement("ol");
+  list.className = "works-mobile-list";
+  list.setAttribute("aria-label", "Creative works");
+  const cards = works.map((work, index) => {
+    const item = document.createElement("li");
+    item.className = "works-mobile-card";
+    item.id = `work-${work.id}`;
+    item.innerHTML = `
+      <a href="${work.href}">
+        <figure><img alt="" decoding="async" /></figure>
+        <div class="works-mobile-card__head">
+          <span class="works-mobile-card__num">${pad(index + 1)} / ${total}</span>
+          <h2></h2>
+          <span class="works-mobile-card__view" aria-hidden="true">View →</span>
+          <p></p>
+        </div>
+      </a>`;
+    const img = item.querySelector("img");
+    const mobile = MOBILE_WORK_COVERS[work.id] || {};
+    img.src = mobile.image || work.image;
+    if (mobile.focus) img.style.objectPosition = mobile.focus;
+    img.alt = work.alt;
+    img.loading = index < 2 ? "eager" : "lazy";
+    item.querySelector("h2").textContent = work.title;
+    item.querySelector("p").textContent = work.meta;
+    list.append(item);
+    return item;
+  });
+  const stage = container.querySelector(".work-stage");
+  (stage || container.lastElementChild).after(list);
+
+  const end = document.createElement("p");
+  end.className = "works-mobile-end";
+  end.innerHTML = '<a href="index.html#projects">← Back to Projects</a>';
+  list.after(end);
+
+  // First screen: size the first work so the second one peeks in by 20px, like all the others.
+  const sizeFirstCard = () => {
+    const first = cards[0];
+    if (!first || !window.matchMedia("(max-width: 780px)").matches) return;
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;height:100svh;width:0";
+    document.body.append(probe);
+    const viewH = probe.offsetHeight || window.innerHeight;
+    probe.remove();
+    // Layout positions (offsetTop) ignore the page's entrance transform animation.
+    const docTop = (el) => {
+      let y = 0;
+      for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
+      return y;
+    };
+    first.style.height = "";
+    const top = docTop(first);
+    let height = Math.max(320, viewH - 20 - top);
+    first.style.height = `${height}px`;
+    // Correct for the second card's own top spacing so its image shows exactly 20px.
+    const nextFigure = cards[1]?.querySelector("figure");
+    if (nextFigure) {
+      const peek = viewH - docTop(nextFigure);
+      height = Math.max(320, height + (peek - 20));
+      first.style.height = `${height}px`;
+    }
+  };
+  requestAnimationFrame(sizeFirstCard);
+  window.addEventListener("load", sizeFirstCard);
+  window.addEventListener("resize", sizeFirstCard, { passive: true });
+
+  const mq = window.matchMedia("(max-width: 780px)");
+  if (!mq.matches) return;
+  const root = document.documentElement;
+  root.classList.add("works-snap");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce) root.classList.add("works-snap-motion");
+
+  // Floating index
+  const index = document.createElement("nav");
+  index.className = "works-mobile-index";
+  index.setAttribute("aria-label", "Jump to a work");
+  index.innerHTML = `
+    <span class="works-mobile-index__label">Creative Works</span>
+    <button class="works-mobile-index__toggle" type="button" aria-expanded="false" aria-controls="works-mobile-index-panel">
+      <span data-index-current>01 / ${total}</span>
+    </button>
+    <ol class="works-mobile-index__panel" id="works-mobile-index-panel"></ol>`;
+  const panel = index.querySelector(".works-mobile-index__panel");
+  const toggle = index.querySelector(".works-mobile-index__toggle");
+  const currentLabel = index.querySelector("[data-index-current]");
+  const panelButtons = works.map((work, i) => {
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.innerHTML = `<span>${pad(i + 1)}</span>`;
+    button.append(document.createTextNode(work.title));
+    button.addEventListener("click", () => {
+      setOpen(false);
+      cards[i].scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    });
+    li.append(button);
+    panel.append(li);
+    return button;
+  });
+  document.body.append(index);
+
+  const setOpen = (open) => {
+    index.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+  toggle.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setOpen(!index.classList.contains("is-open"));
+  });
+  document.addEventListener("click", (event) => {
+    if (!index.contains(event.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setOpen(false);
+  });
+
+  // Track the work in view
+  const setActive = (i) => {
+    cards.forEach((card, n) => card.classList.toggle("is-active", n === i));
+    panelButtons.forEach((button, n) => button.classList.toggle("is-current", n === i));
+    currentLabel.textContent = `${pad(i + 1)} / ${total}`;
+  };
+  if (!("IntersectionObserver" in window)) {
+    cards.forEach((card) => card.classList.add("is-active"));
+    index.classList.add("is-visible");
+    return;
+  }
+  const ratios = new Map();
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => ratios.set(entry.target, entry.intersectionRatio));
+      let best = -1;
+      let bestRatio = 0;
+      cards.forEach((card, i) => {
+        const r = ratios.get(card) || 0;
+        if (r > bestRatio) {
+          bestRatio = r;
+          best = i;
+        }
+      });
+      if (best >= 0 && bestRatio > 0.45) setActive(best);
+      lastBestRatio = bestRatio;
+      updateIndexVisibility();
+    },
+    { threshold: [0, 0.2, 0.45, 0.6, 0.8, 1] }
+  );
+  let lastBestRatio = 0;
+  // Hidden on the very first screen (it would cover the first title), shown once scrolling starts.
+  const updateIndexVisibility = () => {
+    // Top bar appears once the page navigation has scrolled away.
+    const show = window.scrollY > 70 || index.classList.contains("is-open");
+    index.classList.toggle("is-visible", show);
+  };
+  window.addEventListener("scroll", updateIndexVisibility, { passive: true });
+  cards.forEach((card) => observer.observe(card));
+}
+
+/* Kinetic Installation — phone layout + scroll motion (2026-11). */
+function setupKineticMobile() {
+  const page = document.querySelector("[data-kinetic-case-page]");
+  const snowPage = document.querySelector("[data-snow-page]");
+  const mq = window.matchMedia("(max-width: 780px)");
+
+  // These pages choose desktop or phone mode once at load. If the window is
+  // resized across the breakpoint (e.g. Safari Responsive Design Mode), reload
+  // so the correct mode is used instead of a broken mix of both.
+  if (page || snowPage || document.querySelector(".home-surface") || document.querySelector("[data-work-switcher]")) {
+    const loadedNarrow = mq.matches;
+    const loadedAt = performance.now();
+    let reloadTimer = 0;
+    mq.addEventListener?.("change", () => {
+      window.clearTimeout(reloadTimer);
+      reloadTimer = window.setTimeout(() => {
+        // Only when the width really settled on the other side, never right after load,
+        // and never twice in a row (prevents reload loops).
+        if (mq.matches === loadedNarrow || performance.now() - loadedAt < 2000) return;
+        let last = 0;
+        try { last = Number(sessionStorage.getItem("bp-reload-at")) || 0; } catch (e) {}
+        if (Date.now() - last < 8000) return;
+        try { sessionStorage.setItem("bp-reload-at", String(Date.now())); } catch (e) {}
+        window.location.reload();
+      }, 500);
+    });
+  }
+
+  if (!page || !mq.matches) return;
+  document.body.classList.add("kinetic-m");
+
+  page.querySelectorAll(".kinetic-case-outcome-field span").forEach((span, index) => {
+    span.style.setProperty("--n", index);
+  });
+  page.querySelectorAll(".kinetic-case-role-node, .kinetic-case-steps article").forEach((item) => {
+    item.style.setProperty("--i", Array.prototype.indexOf.call(item.parentElement.children, item) - (item.matches(".kinetic-case-role-node") ? 1 : 0));
+  });
+
+  const network = page.querySelector("[data-kinetic-case-network]");
+  const alignNetworkLines = () => {
+    if (!network) return;
+    const nodes = Array.from(network.querySelectorAll(".kinetic-case-network-node"));
+    const lines = Array.from(network.querySelectorAll(".kinetic-case-network-line"));
+    const W = network.clientWidth;
+    const H = network.clientHeight;
+    if (!nodes.length || !W || !H) return;
+    const centre = (node) => {
+      const size = parseFloat(node.style.getPropertyValue("--size")) || 4;
+      return {
+        x: (parseFloat(node.style.getPropertyValue("--x")) / 100) * W + size / 2,
+        y: (parseFloat(node.style.getPropertyValue("--y")) / 100) * H + size / 2,
+      };
+    };
+    lines.forEach((line, index) => {
+      const from = centre(nodes[index]);
+      const to = centre(nodes[(index * 7 + 19) % nodes.length]);
+      line.style.setProperty("--x", `${from.x.toFixed(1)}px`);
+      line.style.setProperty("--y", `${from.y.toFixed(1)}px`);
+      line.style.setProperty("--w", `${Math.hypot(to.x - from.x, to.y - from.y).toFixed(1)}px`);
+      line.style.setProperty("--r", `${Math.atan2(to.y - from.y, to.x - from.x)}rad`);
+    });
+  };
+  alignNetworkLines();
+  window.addEventListener("resize", alignNetworkLines, { passive: true });
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || !("IntersectionObserver" in window)) return;
+
+  const playNetwork = () => {
+    if (!network) return;
+    const nodes = Array.from(network.querySelectorAll(".kinetic-case-network-node"));
+    const lines = Array.from(network.querySelectorAll(".kinetic-case-network-line"));
+    const ease = (t) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
+    const start = performance.now();
+    const tick = (now) => {
+      const t = (now - start) / 1000;
+      nodes.forEach((node, i) => {
+        const p = ease((t - (i / nodes.length) * 1.1) / 0.5);
+        node.style.setProperty("--node-opacity", (0.72 * p).toFixed(3));
+        node.style.setProperty("--node-scale", (0.3 + 0.7 * p).toFixed(3));
+      });
+      lines.forEach((line, i) => {
+        const p = ease((t - 0.9 - (i / lines.length) * 1.1) / 0.7);
+        line.style.setProperty("--line-opacity", (0.48 * p).toFixed(3));
+        line.style.setProperty("--line-scale", p.toFixed(3));
+      });
+      if (t < 3) requestAnimationFrame(tick);
+    };
+    nodes.forEach((n) => n.style.setProperty("--node-opacity", "0"));
+    lines.forEach((l) => { l.style.setProperty("--line-opacity", "0"); l.style.setProperty("--line-scale", "0"); });
+    requestAnimationFrame(tick);
+  };
+  if (network) {
+    network.querySelectorAll(".kinetic-case-network-node").forEach((n) => n.style.setProperty("--node-opacity", "0"));
+    network.querySelectorAll(".kinetic-case-network-line").forEach((l) => l.style.setProperty("--line-opacity", "0"));
+  }
+
+  const fadeGroups = [
+    ".kinetic-case-letter-grid",
+    ".kinetic-case-intro-copy",
+    ".kinetic-case-intro-meta",
+    ".kinetic-case-role-heading",
+    ".kinetic-case-body-copy",
+    ".kinetic-case-challenge-copy > :not(.kinetic-case-challenge-focus)",
+    ".kinetic-case-challenge-focus > span",
+    ".kinetic-case-challenge .kinetic-case-handnote",
+    ".kinetic-case-contribution-head",
+    ".kinetic-case-handnote--second",
+    ".kinetic-case-outcome-copy",
+    ".kinetic-case-outcome-ending",
+    ".kinetic-case-info > *",
+  ];
+  const targets = [];
+  fadeGroups.forEach((selector) => {
+    page.querySelectorAll(selector).forEach((el, index) => {
+      el.setAttribute("data-m", "");
+      el.style.setProperty("--i", Math.min(index, 6));
+      targets.push(el);
+    });
+  });
+  page.querySelectorAll(".kinetic-case-role-network, .kinetic-case-steps").forEach((el) => {
+    el.setAttribute("data-m-line", "");
+    targets.push(el);
+  });
+  if (network) targets.push(network);
+  const outcome = page.querySelector(".kinetic-case-outcome-field");
+  if (outcome) {
+    outcome.setAttribute("data-m-outcome", "");
+    outcome.setAttribute("data-m-line", "");
+    targets.push(outcome);
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("m-in");
+        if (entry.target === network) playNetwork();
+        observer.unobserve(entry.target);
+      });
+    },
+    { rootMargin: "0px 0px -12% 0px", threshold: 0.12 }
+  );
+  requestAnimationFrame(() => targets.forEach((el) => observer.observe(el)));
+}
+
+setupKineticMobile();
+
+
+/* Headroom navigation (2026-11): hide the top bar while scrolling down,
+   bring it back (with a soft background) as soon as the visitor scrolls up. */
+function setupHeadroom() {
+  const topline = document.querySelector(".topline");
+  const scrollable = document.querySelector(".case-shell, .kinetic-case-shell, [data-snow-page], .works-shell, .professional-index-shell");
+  if (!topline || !scrollable) return;
+  const b = document.body;
+  b.classList.add("has-headroom");
+  let lastY = window.scrollY;
+  let minSincePin = 0;
+  let ticking = false;
+  const menuOpen = () => document.querySelector(".artwork-menu.is-open, .works-mobile-index.is-open");
+  const pin = () => {
+    if (window.scrollY < 40) return;
+    if (!b.classList.contains("headroom-pinned")) minSincePin = window.scrollY;
+    minSincePin = Math.min(minSincePin, window.scrollY);
+    b.classList.remove("headroom-hidden");
+    b.classList.add("headroom-pinned");
+  };
+  // Snap-scrolling pages bounce back after a small gesture; only hide after a real move down.
+  const hideDistance = () => (document.documentElement.classList.contains("works-snap") ? window.innerHeight * 0.6 : 60);
+  const update = () => {
+    ticking = false;
+    const y = Math.max(0, window.scrollY);
+    const delta = y - lastY;
+    if (y < 40) {
+      b.classList.remove("headroom-hidden", "headroom-pinned");
+    } else if (delta < -6) {
+      pin();
+    } else if (delta > 6 && !menuOpen()) {
+      // Hide only after a real move down (ignores the small bounce back of snap scrolling).
+      if (!b.classList.contains("headroom-pinned") || y - minSincePin > hideDistance()) {
+        b.classList.add("headroom-hidden");
+        b.classList.remove("headroom-pinned");
+      }
+    } else if (Math.abs(delta) <= 6) {
+      return;
+    }
+    lastY = y;
+  };
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    },
+    { passive: true }
+  );
+  // An upward gesture shows the bar even when the page itself does not move
+  // (e.g. snap scrolling settles back on the same work).
+  window.addEventListener("wheel", (event) => { if (event.deltaY < -4) pin(); }, { passive: true });
+  let touchY = null;
+  window.addEventListener("touchstart", (event) => { touchY = event.touches[0]?.clientY ?? null; }, { passive: true });
+  window.addEventListener("touchmove", (event) => {
+    const y = event.touches[0]?.clientY;
+    if (touchY !== null && y - touchY > 10) {
+      pin();
+      touchY = y;
+    }
+  }, { passive: true });
+  topline.addEventListener("focusin", () => b.classList.remove("headroom-hidden"));
+}
+
+setupHeadroom();
+
+
+/* End of a case page (2026-11): a way back, and the next work. */
+function setupCaseEndNav() {
+  const file = window.location.pathname.split("/").pop() || "";
+  const creative = [
+    ["project-display.html", "Rite of Rain", "rite-of-rain"],
+    ["project-reflection.html", "Reflection", "reflection"],
+    ["project-due-to.html", "DUE TO", "due-to"],
+    ["project-paper-cube.html", "Paper Cube", "paper-cube"],
+    ["project-me-we.html", "ME&WE", "me-we"],
+    ["project-seed.html", "SEED", "seed"],
+    ["project-holic.html", "Soft Armor", "soft-armor"],
+  ];
+  const footer = document.querySelector("body > .site-footer");
+  if (!footer || document.querySelector(".case-end-nav")) return;
+
+  let back = null;
+  let next = null;
+  const index = creative.findIndex(([href]) => href === file);
+  if (index >= 0) {
+    back = { href: `personal-works.html?work=${creative[index][2]}`, label: "Creative Works" };
+    const n = creative[(index + 1) % creative.length];
+    next = { href: n[0], label: n[1] };
+  } else if (file === "project-observed.html") {
+    back = { href: "personal-works.html", label: "Creative Works" };
+  } else if (file === "project-kinetic-installation.html" || file === "project-snow-dome.html") {
+    back = { href: "professional-experience.html", label: "Professional Experience" };
+  }
+  if (!back) return;
+
+  const nav = document.createElement("nav");
+  nav.className = "case-end-nav";
+  nav.setAttribute("aria-label", "Continue");
+  nav.innerHTML = `
+    <a class="case-end-nav__back" href="${back.href}">
+      <small>Back to</small>
+      <span><i aria-hidden="true">←</i> ${back.label}</span>
+    </a>
+    ${next ? `<a class="case-end-nav__next" href="${next.href}">
+      <small>Next work</small>
+      <span>${next.label.replace(/&/g, "&amp;")} <i aria-hidden="true">→</i></span>
+    </a>` : ""}`;
+  footer.before(nav);
+}
+
+setupCaseEndNav();
+
+
+/* Home › About (2026-11): the About text scrolls inside its own panel; once it
+   scrolls under the navigation, give the navigation its glass background. */
+function setupAboutNavGlass() {
+  const about = document.querySelector(".about-view");
+  if (!about) return;
+  const b = document.body;
+  const update = () => {
+    const on = b.classList.contains("is-about") && about.scrollTop > 24;
+    b.classList.toggle("has-headroom", on);
+    b.classList.toggle("headroom-pinned", on);
+  };
+  about.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("hashchange", update);
+  new MutationObserver(update).observe(b, { attributes: true, attributeFilter: ["class"] });
+}
+
+setupAboutNavGlass();
