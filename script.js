@@ -1682,7 +1682,10 @@ const setupKineticCasePage = () => {
 
     field.replaceChildren(canvas);
 
-    const particleCount = isMobile ? 72 : 176;
+    // Phone (2026-11-29): composed for a tall, full-bleed field — denser,
+    // smaller particles and one broad arc, instead of a squeezed desktop wave.
+    const particleCount = isMobile ? 140 : 176;
+    const mobileSizeScale = isMobile ? 0.6 : 1;
     const spring = isMobile ? 0.032 : 0.028;
     const friction = isMobile ? 0.89 : 0.91;
 
@@ -1755,12 +1758,12 @@ const setupKineticCasePage = () => {
 
       const centerY =
         height *
-        (0.5 + Math.sin(phase * 0.42) * 0.008);
+        ((isMobile ? 0.58 : 0.5) + Math.sin(phase * 0.42) * 0.008);
 
       const primary =
-        Math.sin(nx * Math.PI * 1.72 + phase + 0.3) *
+        Math.sin(nx * Math.PI * (isMobile ? 1.45 : 1.72) + phase + (isMobile ? 0.55 : 0.3)) *
         height *
-        (0.13 + exitProgress * 0.018) * depth;
+        ((isMobile ? 0.17 : 0.13) + exitProgress * 0.018) * depth;
 
       // Very weak secondary movement only to remove
       // mathematical stiffness.
@@ -1781,7 +1784,8 @@ const setupKineticCasePage = () => {
 
       const bandWidth =
         height *
-        (0.112 + centerDensity * 0.048);
+        (0.112 + centerDensity * 0.048) *
+        (isMobile ? 0.78 : 1);
 
       // EXPLORE transition:
       // central region is gently pulled downward.
@@ -1810,9 +1814,9 @@ const setupKineticCasePage = () => {
 
           // Spread across almost the whole field.
           // Do NOT concentrate everything in the center.
-          const nx =
-            0.035 +
-            order * 0.93;
+          const nx = isMobile
+            ? 0.02 + order * 0.96
+            : 0.035 + order * 0.93;
 
           const rawBand =
             (seeded(index + 211) - 0.5) * 2;
@@ -1843,8 +1847,9 @@ const setupKineticCasePage = () => {
           const lineAlpha =
             0.42 + seeded(index + 1013) * 0.58;
 
-          const lineScale =
-            0.66 + seeded(index + 1231) * 0.34;
+          const lineScale = isMobile
+            ? 0.84 + seeded(index + 1231) * 0.16
+            : 0.66 + seeded(index + 1231) * 0.34;
 
           const phaseOffset =
             (depthLayer * 0.22) +
@@ -1860,6 +1865,7 @@ const setupKineticCasePage = () => {
 
           const size =
             baseSize *
+            mobileSizeScale *
             (depthLayer === 1
               ? 1.12
               : depthLayer === -1
@@ -1905,13 +1911,13 @@ const setupKineticCasePage = () => {
     };
 
     const resize = () => {
-      const rect = field.getBoundingClientRect();
-
+      // Layout size, not getBoundingClientRect(): the field may still be
+      // scaled by its entrance animation when this first runs (2026-11-29).
       const nextWidth =
-        Math.max(1, Math.round(rect.width));
+        Math.max(1, Math.round(field.clientWidth));
 
       const nextHeight =
-        Math.max(1, Math.round(rect.height));
+        Math.max(1, Math.round(field.clientHeight));
 
       const previousWidth = width;
       const previousHeight = height;
@@ -2438,6 +2444,20 @@ const setupKineticCasePage = () => {
       },
       { passive: true }
     );
+
+    // The phone layout is applied after this canvas is created, so also follow
+    // the field's own size changes, not only window resizes (2026-11-29).
+    if ('ResizeObserver' in window) {
+      let lastW = width;
+      let lastH = height;
+      new ResizeObserver(() => {
+        if (field.clientWidth === lastW && field.clientHeight === lastH) return;
+        resize();
+        lastW = width;
+        lastH = height;
+        if (reduceMotion) drawStatic();
+      }).observe(field);
+    }
 
     return {
       exit,
@@ -3155,6 +3175,10 @@ function setupKineticMobile() {
 
   if (!page || !mq.matches) return;
   document.body.classList.add("kinetic-m");
+
+  // My Role on phones (2026-11-29): name and description share one row, so the
+  // desktop line breaks inside each description become plain spaces.
+  page.querySelectorAll(".kinetic-case-role-node small br").forEach((br) => br.replaceWith(" "));
 
   page.querySelectorAll(".kinetic-case-outcome-field span").forEach((span, index) => {
     span.style.setProperty("--n", index);

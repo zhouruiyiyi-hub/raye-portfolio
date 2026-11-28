@@ -8212,3 +8212,59 @@ body.is-projects .mix-transition,
 body.is-projects .mix-transition * {
   transition-property: opacity, transform !important;
 }
+
+/* Kinetic Installation (phone) — rebalanced hero, title and My Role (2026-11-29)
+   - Hero motion field: taller and full-bleed (edge to edge) for the portrait composition
+   - Title: "Installation" pushed to the right page edge, diagonal with "Kinetic"
+   - My Role: name and description on one row, thin dividers, uses the full width */
+@media (max-width: 780px) {
+  body.kinetic-case-page.kinetic-m .kinetic-case-node-field {
+    width: 100vw !important;
+    max-width: none !important;
+    height: clamp(240px, 74vw, 320px) !important;
+    margin: 10px 0 18px calc(50% - 50vw) !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-letter-grid .kinetic-case-title-installation {
+    display: block !important;
+    width: 100% !important;
+    margin: 6px 0 0 !important;
+    text-align: right !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-role-network {
+    gap: 0 !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-role-node {
+    grid-template-columns: 24px 80px minmax(0, 1fr) !important;
+    align-items: baseline;
+    column-gap: 8px !important;
+    padding: 15px 0 15px 24px !important;
+    background:
+      linear-gradient(rgba(31, 28, 25, 0.14), rgba(31, 28, 25, 0.14))
+      no-repeat left 24px bottom / calc(100% - 24px) 1px !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-role-node:last-of-type {
+    background: none !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-role-node::after {
+    top: 17px !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-role-node::before {
+    top: 23px !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-role-node b {
+    grid-row: auto !important;
+    padding-top: 0 !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-role-node small {
+    margin-top: 0 !important;
+  }
+
+}
