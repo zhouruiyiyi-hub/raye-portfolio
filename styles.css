@@ -8268,3 +8268,73 @@ body.is-projects .mix-transition * {
   }
 
 }
+
+/* Kinetic Installation (phone) — title closer to the motion, balanced Challenge (2026-11-29)
+   - Title sits lower; the motion field slides up underneath so its hanging lines
+     pass behind the title and the two read as one composition
+   - Challenge: "From many" left → "to" centre → "ONE." right edge (a diagonal);
+     the two statements answer each other left / right */
+@media (max-width: 780px) {
+  body.kinetic-case-page.kinetic-m .kinetic-case-letter-grid {
+    margin-top: 64px !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-node-field {
+    z-index: 1;
+    margin-top: -76px !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-challenge-copy strong.kinetic-case-challenge-focus {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  /* Challenge lockup, redesigned (Raye, 2026-11-29):
+       From many
+               to ONE.
+               Multiple moving elements.
+               One coordinated system.
+     - reads as one phrase; "to" now matches "From many" (26px), ONE. 52px (2:1, was 4:1)
+     - second line and statements share one indent (~24%), all left-aligned,
+       so the block sits across the width without splitting to the far edges */
+  body.kinetic-case-page.kinetic-m .kinetic-case-challenge-copy strong.kinetic-case-challenge-focus {
+    --challenge-indent: 24%;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-challenge-from {
+    display: block !important;
+    font-size: 26px !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-challenge-to,
+  body.kinetic-case-page.kinetic-m .kinetic-case-challenge-one {
+    display: inline-block !important;
+    vertical-align: baseline !important;
+    text-align: left !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-challenge-to {
+    margin: 6px 0 0 var(--challenge-indent) !important;
+    font-size: 26px !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-challenge-one {
+    margin: 0 0 0 0.1em !important;
+    font-size: 52px !important;
+    line-height: 1.05 !important;
+    transform-origin: left bottom !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-challenge-statement {
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 0 0 24% !important;
+    text-align: left !important;
+  }
+
+  body.kinetic-case-page.kinetic-m .kinetic-case-challenge-statement + .kinetic-case-challenge-statement {
+    margin-top: 4px !important;
+  }
+}
