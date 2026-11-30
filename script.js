@@ -2964,15 +2964,6 @@ setupWorkSwitcher();
 setupKineticCasePage();
 setupSnowDomePage();
 
-// Footer inside the About view (2026-11-30): "Back to top" scrolls that view, not the page
-document.querySelectorAll("[data-view-top]").forEach((link) => {
-  link.addEventListener("click", (event) => {
-    event.preventDefault();
-    const view = link.closest(".about-view");
-    if (view) view.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
-  });
-});
-
 document.querySelectorAll("[data-back-top]").forEach((link) => {
   link.addEventListener("click", (event) => {
     event.preventDefault();
@@ -3519,3 +3510,27 @@ function setupAboutNavGlass() {
 }
 
 setupAboutNavGlass();
+
+/* About (desktop, two columns): add just enough space at the bottom so that,
+   scrolled all the way down, the portrait sits on the centre of the screen
+   (Raye, 2026-11-30). Recomputed on resize; phones / stacked layout untouched. */
+(function setupAboutEndSpace() {
+  const view = document.querySelector(".about-view");
+  const photo = document.querySelector(".about-image");
+  if (!view || !photo) return;
+  const wide = window.matchMedia("(min-width: 1025px)");
+  const fit = () => {
+    view.style.paddingBottom = "";
+    if (!wide.matches) return;
+    const base = parseFloat(getComputedStyle(view).paddingBottom) || 0;
+    const viewRect = view.getBoundingClientRect();
+    const photoRect = photo.getBoundingClientRect();
+    const photoCentre = photoRect.top - viewRect.top + view.scrollTop + photoRect.height / 2;
+    const extra = photoCentre + view.clientHeight / 2 - view.scrollHeight;
+    if (extra > 0) view.style.paddingBottom = `${Math.ceil(base + extra)}px`;
+  };
+  fit();
+  window.addEventListener("load", fit);
+  window.addEventListener("resize", fit, { passive: true });
+  wide.addEventListener?.("change", fit);
+})();
