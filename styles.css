@@ -8670,3 +8670,73 @@ body.is-projects .mix-transition * {
     aspect-ratio: 4 / 3;
   }
 }
+
+/* ===== Language switch EN / JA + Japanese typography (2026-11-30) =====
+   Quiet text switch at the end of the nav; current language darker. */
+.lang-switch {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  padding: 0 0 9px;
+  color: rgba(31, 28, 25, 0.74);
+}
+.lang-switch a {
+  opacity: 0.42;
+  transition: opacity 280ms ease;
+}
+.lang-switch a[aria-current="true"] {
+  opacity: 0.9;
+  pointer-events: none;
+}
+.lang-switch a:hover,
+.lang-switch a:focus-visible {
+  opacity: 1;
+}
+.lang-switch span {
+  opacity: 0.3;
+}
+
+/* Japanese pages: Latin stays Baskerville / system sans; kana and kanji fall back
+   to Hiragino / Yu Mincho and Gothic already listed in --serif / --sans.
+   Slightly looser line-height and tracking so the text breathes like the English. */
+html[lang="ja"] body {
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+html[lang="ja"] h1,
+html[lang="ja"] h2,
+html[lang="ja"] .statement,
+html[lang="ja"] .project-intro p:not(.kicker) {
+  font-feature-settings: "palt";
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+html[lang="ja"] .about-copy p,
+html[lang="ja"] .case-text-block p,
+html[lang="ja"] .case-summary {
+  letter-spacing: 0.03em;
+  line-height: 2;
+}
+
+/* Japanese headings: full-width glyphs read ~30% larger than Baskerville at the same size.
+   .ja-fit scales relative to whatever size the heading has at each breakpoint.
+   .nb keeps a phrase together so lines never break mid-word. (2026-11-30) */
+html[lang="ja"] .ja-fit {
+  display: block;
+  font-size: 0.68em;
+  line-height: 1.6;
+}
+html[lang="ja"] .nb {
+  display: inline-block;
+}
+/* Phone: show only the other language, so the nav keeps one line */
+@media (max-width: 780px) {
+  .lang-switch a[aria-current="true"],
+  .lang-switch span {
+    display: none;
+  }
+  .lang-switch a {
+    opacity: 0.62;
+  }
+}

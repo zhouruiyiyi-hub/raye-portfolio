@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ja" data-root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RAYE ZHOU - ポートフォリオ 2026</title>
+    <meta
+      name="description"
+      content="Raye Zhou（周瑞一）のポートフォリオ。素材・展示・知覚のあいだで制作する、空間演出デザイナー／アーティスト。"
+    />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../favicon.png" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <link rel="alternate" hreflang="en" href="https://raye-portfolio.vercel.app/" />
+    <link rel="alternate" hreflang="ja" href="https://raye-portfolio.vercel.app/ja/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:site_name" content="RAYE ZHOU" />
+    <meta property="og:title" content="RAYE ZHOU - ポートフォリオ 2026" />
+    <meta property="og:description" content="Raye Zhou（周瑞一）のポートフォリオ。素材・展示・知覚のあいだで制作する、空間演出デザイナー／アーティスト。" />
+    <meta property="og:url" content="https://raye-portfolio.vercel.app/ja/" />
+    <meta property="og:image" content="https://raye-portfolio.vercel.app/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <script>
+      if (window.location.hash === "#projects") {
+        document.body.classList.add("is-projects", "is-projects-entry");
+      } else if (window.location.hash === "#about") {
+        document.body.classList.add("is-about");
+      } else if (window.location.hash === "#contact") {
+        document.body.classList.add("is-contact");
+      }
+    </script>
+    <main class="site-shell" aria-labelledby="home-title">
+      <header class="topline" aria-label="サイトナビゲーション">
+        <a class="wordmark" href="#home" aria-label="ホームに戻る">RAYE ZHOU</a>
+        <nav class="nav-links">
+          <div class="artwork-menu">
+            <button class="nav-trigger" type="button" data-menu-toggle aria-expanded="false">
+              Projects
+            </button>
+            <div class="glass-menu" aria-label="作品カテゴリー">
+              <div class="glass-menu__group">
+                <a href="personal-works.html">
+                  <span>01</span>
+                  <strong>Creative Works</strong>
+                  <em>Observation / Research / Making</em>
+                </a>
+              </div>
+              <div class="glass-menu__group">
+                <a href="#projects" data-open-projects>
+                  <span>02</span>
+                  <strong>Selected Professional Experience</strong>
+                  <em>Available upon request</em>
+                </a>
+              </div>
+            </div>
+          </div>
+          <a href="#about">About</a>
+          <a href="#contact">Contact</a>
+          <div class="lang-switch" aria-label="言語">
+            <a href="../index.html" hreflang="en" lang="en">EN</a>
+            <span aria-hidden="true">/</span>
+            <a href="index.html" hreflang="ja" aria-current="true">JA</a>
+          </div>
+        </nav>
+      </header>
+
+      <section class="home-view" id="home" data-home-view>
+        <button class="home-surface" type="button" data-open-projects aria-label="ポートフォリオを見る">
+          <span class="chromatic-layer chromatic-layer--one"></span>
+          <span class="chromatic-layer chromatic-layer--two"></span>
+          <span class="spectrum-layer"></span>
+          <canvas class="mix-canvas" aria-hidden="true"></canvas>
+          <span class="glass-reflection"></span>
+          <span class="paper-layer"></span>
+          <span class="mix-transition" aria-hidden="true">
+            <span class="mix-blob mix-blue"></span>
+            <span class="mix-blob mix-pink"></span>
+            <span class="mix-blob mix-purple"></span>
+            <span class="mix-blob mix-warm"></span>
+            <span class="mix-blob mix-mint"></span>
+            <span class="mix-blob mix-lavender"></span>
+            <span class="mix-blob mix-peach"></span>
+            <span class="mix-light"></span>
+          </span>
+        </button>
+
+        <div class="home-copy">
+          <h1 id="home-title">Raye Zhou</h1>
+          <p class="statement">
+            <span>A place for</span>
+            <span>unfinished ideas,</span>
+            <span>finished works,</span>
+            <span>and everything between</span>
+          </p>
+        </div>
+
+        <p class="home-footnote">
+          Observation / Research / Making
+        </p>
+      </section>
+
+      <section class="project-view" id="projects" aria-label="作品カテゴリー">
+        <div class="project-world" aria-hidden="true"></div>
+
+        <div class="project-intro projects-emerge">
+          <p class="kicker site-crumb"><a href="#home">Home</a><span class="site-crumb__sep" aria-hidden="true">/</span><span aria-current="page">Projects</span></p>
+          <p>
+            Creative Works are read.<br />
+            Professional Experience is explored.
+          </p>
+        </div>
+
+        <div class="category-list projects-emerge">
+          <a class="category-link" href="personal-works.html">
+            <span>01</span>
+            <strong>Creative Works</strong>
+            <em>Observation → Research → Making</em>
+          </a>
+          <a class="category-link" href="professional-experience.html" aria-label="Professional Experience を見る">
+            <span>02</span>
+            <strong>Professional Experience</strong>
+            <em>Collaboration → Production → Implementation</em>
+          </a>
+        </div>
+
+        <button class="case-back project-back projects-emerge" type="button" data-close-projects aria-label="トップページに戻る">
+          <span aria-hidden="true">&lt;</span>
+          <em>Back</em>
+        </button>
+      </section>
+
+      <section class="about-view" id="about" aria-labelledby="about-title">
+        <div class="about-world" aria-hidden="true"></div>
+
+        <div class="about-heading">
+          <p class="kicker">About</p>
+          <h2 id="about-title">
+            Raye Zhou explores the relationship between<br />
+            people, space, and perception.
+          </h2>
+        </div>
+
+        <div class="about-reading">
+          <div class="about-copy">
+            <p>
+              武蔵野美術大学 造形学部<br />
+              空間演出デザイン学科 卒業。
+            </p>
+            <p>
+              このサイトには、在学中のリサーチ、<br />
+              個人のプロジェクト、<br />
+              そして仕事として関わった協働プロジェクトの一部を<br />
+              収めている。
+            </p>
+            <p>
+              特に関心があるのは、<br />
+              ブランディング、空間体験、<br />
+              そして観察・素材・知覚の関係である。
+            </p>
+            <p>
+              このサイトは、作品や実験、アイデアを<br />
+              少しずつ集めていく、<br />
+              続いていく記録である。
+            </p>
+
+            <div class="language-list" aria-label="言語">
+              <p>Languages</p>
+              <span>中国語（ネイティブ）</span>
+              <span>日本語（ビジネス）</span>
+              <span>英語（日常会話）</span>
+            </div>
+          </div>
+
+          <figure class="about-image">
+            <img src="../assets/about/profile.jpg" alt="Raye Zhou のポートレート" loading="lazy" decoding="async" />
+          </figure>
+        </div>
+      </section>
+
+      <section class="contact-view" id="contact" aria-labelledby="contact-title">
+        <div class="contact-world" aria-hidden="true"></div>
+
+        <div class="contact-intro">
+          <p class="kicker">Contact</p>
+          <h2 id="contact-title">
+            For portfolio viewing,<br />
+            collaborations,<br />
+            and professional inquiries.
+          </h2>
+        </div>
+
+        <div class="contact-list" aria-label="連絡先">
+          <a class="contact-item" href="mailto:zhouruiyiyi@gmail.com">
+            <span>01</span>
+            <strong>Email</strong>
+            <em>zhouruiyiyi@gmail.com</em>
+          </a>
+          <a class="contact-item" href="https://www.linkedin.com/in/raye-zhou-aa0440357" target="_blank" rel="noopener">
+            <span>02</span>
+            <strong>LinkedIn</strong>
+            <em>Raye Zhou</em>
+          </a>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer" aria-label="フッターナビゲーション">
+      <a href="index.html#projects">Projects</a>
+      <a href="index.html#about">About</a>
+      <a href="index.html#contact">Contact</a>
+      <a href="#top" data-back-top>Back to Top</a>
+    </footer>
+
+    <script src="../script.js"></script>
+  </body>
+</html>

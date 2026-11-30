@@ -1,3 +1,5 @@
+/* Pages inside ja/ (and later zh/) set <html data-root="../"> so script-built image paths still resolve. 2026-11-30 */
+const SITE_ROOT = document.documentElement.dataset.root || "";
 const body = document.body;
 const homeView = document.querySelector("[data-home-view]");
 const homeSurface = document.querySelector(".home-surface");
@@ -759,7 +761,7 @@ const setupWorkSwitcher = () => {
       id: "rite-of-rain",
       title: "Rite of Rain",
       meta: "2025 - kinetic installation / rain-making apparatus",
-      image: "assets/rite-of-rain/cover.jpg",
+      image: SITE_ROOT + "assets/rite-of-rain/cover.jpg",
       href: "project-display.html",
       alt: "Rite of Rain installation with rain-like glass beads and cast hands inside an acrylic display case.",
     },
@@ -767,7 +769,7 @@ const setupWorkSwitcher = () => {
       id: "reflection",
       title: "Reflection",
       meta: "2024 - performance installation / frame / transparency",
-      image: "assets/reflection/cover1.jpg",
+      image: SITE_ROOT + "assets/reflection/cover1.jpg",
       href: "project-reflection.html",
       alt: "Reflection installation with projected image, viewer silhouette and translucent colored frames in space.",
     },
@@ -775,7 +777,7 @@ const setupWorkSwitcher = () => {
       id: "due-to",
       title: "DUE TO",
       meta: "2024 - collaborative installation / influence / relation",
-      image: "assets/due-to/surface-view.jpg",
+      image: SITE_ROOT + "assets/due-to/surface-view.jpg",
       href: "project-due-to.html",
       alt: "Blue translucent forms arranged across the top and underside of the DUE TO installation.",
     },
@@ -783,7 +785,7 @@ const setupWorkSwitcher = () => {
       id: "paper-cube",
       title: "Paper Cube",
       meta: "2021 - product design / paper / modular play",
-      image: "assets/paper-cube/hero.jpg",
+      image: SITE_ROOT + "assets/paper-cube/hero.jpg",
       href: "project-paper-cube.html",
       alt: "Paper Cube modules arranged into small standing forms on a white background.",
     },
@@ -791,7 +793,7 @@ const setupWorkSwitcher = () => {
       id: "me-we",
       title: "ME&WE",
       meta: "2023 - collaborative performance / self and others",
-      image: "assets/me-we/cover.jpg",
+      image: SITE_ROOT + "assets/me-we/cover.jpg",
       href: "project-me-we.html",
       alt: "ME&WE performer wearing mirrored and sensory-organ stickers during the participatory performance.",
     },
@@ -799,7 +801,7 @@ const setupWorkSwitcher = () => {
       id: "seed",
       title: "SEED",
       meta: "2021 - handcrafted object / material / character making",
-      image: "assets/seed/cover.jpg",
+      image: SITE_ROOT + "assets/seed/cover.jpg",
       href: "project-seed.html",
       alt: "SEED handcrafted character family arranged together in a small imagined world.",
     },
@@ -807,7 +809,7 @@ const setupWorkSwitcher = () => {
       id: "soft-armor",
       title: "Soft Armor",
       meta: "2023 - wearable object / soft protection / HOLIC",
-      image: "assets/holic/cover.jpg",
+      image: SITE_ROOT + "assets/holic/cover.jpg",
       href: "project-holic.html",
       alt: "Soft Armor wearable object covering the face and head in pale pink and blue textures.",
     },
@@ -2983,11 +2985,11 @@ function renderMobileWorksList(container, works) {
   // Phone covers (vertical crop). Desktop keeps the original landscape covers.
   const MOBILE_WORK_COVERS = {
     reflection: { focus: "25% 50%" },
-    "due-to": { image: "assets/due-to/side-interaction.jpg" },
-    "paper-cube": { image: "assets/paper-cube/magnetic-blocks.jpg" },
+    "due-to": { image: SITE_ROOT + "assets/due-to/side-interaction.jpg" },
+    "paper-cube": { image: SITE_ROOT + "assets/paper-cube/magnetic-blocks.jpg" },
     "me-we": { focus: "56% 50%" },
     seed: { focus: "55% 50%" },
-    "soft-armor": { image: "assets/holic/portrait-front.jpg" },
+    "soft-armor": { image: SITE_ROOT + "assets/holic/portrait-front.jpg" },
   };
   if (!container || container.querySelector(".works-mobile-list")) return;
   const pad = (n) => String(n).padStart(2, "0");
@@ -3693,4 +3695,16 @@ setupAboutNavGlass();
 
   window.addEventListener("resize", () => { geo = layout(); draw(performance.now()); }, { passive: true });
   draw(performance.now());
+})();
+
+/* Language switch: keep the current view (#about, #contact…) when changing language. 2026-11-30 */
+(function setupLangSwitch() {
+  // capture phase: runs before the page-transition click handler reads the href
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest(".lang-switch a");
+    if (!link) return;
+    const hash = window.location.hash;
+    const href = link.getAttribute("href").split("#")[0];
+    link.setAttribute("href", hash && hash !== "#home" ? href + hash : href);
+  }, true);
 })();
