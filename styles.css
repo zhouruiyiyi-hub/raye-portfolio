@@ -8785,43 +8785,13 @@ html[lang="ja"] .case-spec-list dd {
   }
 }
 
-/* ===== Detail pages: balanced frame (2026-11-30, trial for Raye) =====
-   Desktop only. Content of Creative Works / Professional Experience pages sits in a
-   centred 1200px frame, so left and right margins are equal (≈120px at 1440)
-   instead of hugging the header's left edge. The header itself is unchanged. */
+/* ===== Detail pages: bug fixes kept after the balanced-frame trial (2026-11-30) =====
+   Raye preferred the original width, so the centred frame was removed.
+   Only real fixes remain (desktop). */
 @media (min-width: 1025px) {
-  main.case-shell:not(.kinetic-case-shell) > :not(.case-light-field):not(.case-back) {
-    width: min(calc(100% - 7vw), 1200px);
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
-  /* a single small process photo sits on the frame's right edge, so the empty space
-     falls between text and photo rather than outside the photo */
-  .case-process-images--single {
-    justify-self: end;
-    grid-template-columns: minmax(280px, 560px);
-  }
   /* Soft Armor: photo block was wider than its column and covered the text */
   .holic-process-images--small {
     width: 100%;
-    grid-template-columns: 1fr;
-  }
-  /* inside the narrower frame, let the wide column give way instead of overflowing */
-  .case-hero {
-    grid-template-columns: minmax(280px, 1fr) minmax(0, 2.1fr);
-  }
-  .case-process {
-    grid-template-columns: minmax(280px, 1fr) minmax(0, 1.95fr);
-  }
-  .case-details--rich {
-    grid-template-columns: minmax(260px, 1fr) minmax(0, 1.86fr);
-  }
-  .case-hero-image,
-  .case-detail-grid {
-    justify-self: end;
-  }
-  .professional-index-layout {
-    grid-template-columns: minmax(280px, 1fr) minmax(0, 2.17fr);
   }
   /* Kinetic: intro paragraph was squeezed to ~137px wide */
   body.kinetic-case-page .kinetic-case-intro-copy {
