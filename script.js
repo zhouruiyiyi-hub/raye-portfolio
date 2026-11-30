@@ -799,7 +799,7 @@ const setupWorkSwitcher = () => {
       id: "seed",
       title: "SEED",
       meta: "2021 - handcrafted object / material / character making",
-      image: "assets/seed/cover.png",
+      image: "assets/seed/cover.jpg",
       href: "project-seed.html",
       alt: "SEED handcrafted character family arranged together in a small imagined world.",
     },
@@ -1081,6 +1081,7 @@ const setupWorkSwitcher = () => {
       button.type = "button";
       button.className = "works-index__button";
       button.dataset.indexButton = String(index);
+      button.dataset.title = work.title; // shown next to the tick on desktop (2026-11-30)
       button.setAttribute("aria-label", `Show work ${String(index + 1).padStart(2, "0")}: ${work.title}`);
       button.setAttribute("aria-pressed", "false");
       button.addEventListener("click", () => {

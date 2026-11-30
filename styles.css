@@ -8338,3 +8338,84 @@ body.is-projects .mix-transition * {
     margin-top: 4px !important;
   }
 }
+
+/* Creative Works (desktop) — balanced layout (2026-11-30)
+   - Previous / Next thumbnails move into the empty right column, aligned with
+     the top and bottom of the main image (mirrors the index on the left)
+   - "scroll to change work" moves under the 01 / 07 counter (no more overlap
+     with "artist / spatial and display designer")
+   - the index shows the current work's title, other titles on hover */
+@media (min-width: 781px) {
+  body.works-page .work-preview {
+    --cw-preview-w: clamp(96px, 10vw, 150px);
+    left: calc(100% + clamp(24px, 2.8vw, 44px)) !important;
+    right: auto !important;
+    display: grid !important;
+    grid-template-columns: var(--cw-preview-w) !important;
+    gap: 10px !important;
+    width: var(--cw-preview-w) !important;
+    font-size: 12px !important;
+  }
+
+  body.works-page .work-preview--previous {
+    top: 0 !important;
+    bottom: auto !important;
+  }
+
+  body.works-page .work-preview--next {
+    top: auto !important;
+    bottom: 0 !important;
+  }
+
+  body.works-page .work-preview img {
+    grid-row: 1;
+    width: var(--cw-preview-w) !important;
+    height: calc(var(--cw-preview-w) * 0.62) !important;
+  }
+
+  body.works-page .work-preview span {
+    grid-row: 2;
+    text-align: left !important;
+    padding-top: 0 !important;
+  }
+
+  body.works-page .works-hint {
+    left: var(--page-edge, 56px) !important;
+    right: auto !important;
+  }
+
+  body.works-page .works-index__button::after {
+    content: attr(data-title);
+    position: absolute;
+    left: 38px;
+    top: 50%;
+    white-space: nowrap;
+    color: rgba(31, 28, 25, 0.5);
+    font-family: var(--sans);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    opacity: 0;
+    transform: translate(-4px, -50%);
+    transition: opacity 320ms ease, transform 320ms ease, color 320ms ease;
+    pointer-events: none;
+  }
+
+  body.works-page .works-index__button:hover::after,
+  body.works-page .works-index__button:focus-visible::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+
+  body.works-page .works-index__button.is-active::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+    color: rgba(31, 28, 25, 0.82);
+  }
+}
+
+/* Projects view: the round "< Back" button becomes the site-wide breadcrumb
+   "← Home / Projects" (2026-11-30) */
+.case-back.project-back,
+.is-projects .case-back.project-back {
+  display: none !important;
+}
