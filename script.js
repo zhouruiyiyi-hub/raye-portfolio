@@ -3104,8 +3104,31 @@ function renderMobileWorksList(container, works) {
     if (event.key === "Escape") setOpen(false);
   });
 
+  // Start position (2026-11-30): iOS Safari could reopen this list at the work
+  // seen on an earlier visit. A normal visit (e.g. Projects → Creative Works)
+  // now always starts at 01; only Back/Forward returns to the last work viewed.
+  const lastWorkKey = "works-mobile-last";
+  const navType = window.performance?.getEntriesByType?.("navigation")[0]?.type;
+  try { window.history.scrollRestoration = "manual"; } catch (error) {}
+  let userMoved = false;
+  ["touchstart", "wheel", "keydown"].forEach((type) =>
+    window.addEventListener(type, () => { userMoved = true; }, { once: true, passive: true })
+  );
+  const placeStart = () => {
+    if (userMoved) return;
+    let target = 0;
+    if (navType === "back_forward") {
+      try { target = Number(window.sessionStorage.getItem(lastWorkKey)) || 0; } catch (error) {}
+    }
+    if (target > 0 && cards[target]) cards[target].scrollIntoView({ block: "center" });
+    else window.scrollTo(0, 0);
+  };
+  requestAnimationFrame(placeStart);
+  window.addEventListener("load", placeStart, { once: true });
+
   // Track the work in view
   const setActive = (i) => {
+    try { window.sessionStorage.setItem(lastWorkKey, String(i)); } catch (error) {}
     cards.forEach((card, n) => card.classList.toggle("is-active", n === i));
     panelButtons.forEach((button, n) => button.classList.toggle("is-current", n === i));
     currentLabel.textContent = `${pad(i + 1)} / ${total}`;
