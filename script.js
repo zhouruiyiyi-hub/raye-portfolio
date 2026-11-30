@@ -3113,6 +3113,38 @@ function renderMobileWorksList(container, works) {
   // Start position (2026-11-30): iOS Safari could reopen this list at the work
   // seen on an earlier visit. A normal visit (e.g. Projects → Creative Works)
   // now always starts at 01; only Back/Forward returns to the last work viewed.
+  // TEMPORARY diagnostics (2026-11-30). Turned on only by opening any page with
+  // ?diag once in a tab; visitors never see it. Remove after the iOS fix.
+  let diagLog = null;
+  try {
+    if (/[?&]diag\b/.test(window.location.search)) window.sessionStorage.setItem("works-diag", "1");
+    if (window.sessionStorage.getItem("works-diag") === "1") {
+      const box = document.createElement("pre");
+      box.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;max-height:42vh;overflow:auto;margin:0;padding:8px 10px;background:rgba(20,20,20,.86);color:#fff;font:10px/1.4 ui-monospace,Menlo,monospace;border-radius:8px;white-space:pre-wrap;pointer-events:auto";
+      const t0 = performance.now();
+      diagLog = (msg) => {
+        box.textContent += `${String(Math.round(performance.now() - t0)).padStart(5)}ms  y=${Math.round(window.scrollY)}  ${msg}\n`;
+        box.scrollTop = box.scrollHeight;
+      };
+      document.body.append(box);
+      const nav = window.performance?.getEntriesByType?.("navigation")[0];
+      diagLog(`start nav=${nav?.type} fresh=${window.sessionStorage.getItem("works-fresh")} last=${window.sessionStorage.getItem("works-mobile-last")} url=${location.pathname}${location.search}${location.hash}`);
+      const origScrollTo = window.scrollTo.bind(window);
+      window.scrollTo = (...args) => { diagLog(`script scrollTo ${JSON.stringify(args[0])}`); return origScrollTo(...args); };
+      const origIntoView = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (...args) { diagLog(`script scrollIntoView ${this.id || this.className}`); return origIntoView.apply(this, args); };
+      let lastY = window.scrollY;
+      window.addEventListener("scroll", () => {
+        if (Math.abs(window.scrollY - lastY) > 40) { diagLog("scroll"); lastY = window.scrollY; }
+      }, { passive: true });
+      ["touchstart"].forEach((type) => window.addEventListener(type, () => diagLog(type), { once: true, passive: true }));
+      window.addEventListener("load", () => diagLog("load"));
+      window.addEventListener("pageshow", (event) => diagLog(`pageshow persisted=${event.persisted}`));
+      window.addEventListener("pagehide", (event) => diagLog(`pagehide persisted=${event.persisted}`));
+      [500, 1500, 3000].forEach((ms) => setTimeout(() => diagLog(`check +${ms}`), ms));
+    }
+  } catch (error) {}
+
   const lastWorkKey = "works-mobile-last";
   const navType = window.performance?.getEntriesByType?.("navigation")[0]?.type;
   try { window.history.scrollRestoration = "manual"; } catch (error) {}
@@ -3131,6 +3163,7 @@ function renderMobileWorksList(container, works) {
   const toFirstWork = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   const arrivedFresh = takeFreshFlag();
   const placeStart = () => {
+    diagLog?.(`placeStart userMoved=${userMoved} arrivedFresh=${arrivedFresh} navType=${navType}`);
     if (userMoved) return;
     let target = 0;
     if (!arrivedFresh && navType === "back_forward") {
