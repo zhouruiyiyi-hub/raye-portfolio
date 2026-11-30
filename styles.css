@@ -8419,3 +8419,85 @@ body.is-projects .mix-transition * {
 .is-projects .case-back.project-back {
   display: none !important;
 }
+
+/* Creative Works (desktop) — right column refined + main image centred (2026-11-30)
+   - main image sits on the screen's centre (both axes) on laptops, desktops
+     and iPad landscape; the title rides above it
+   - right column: thumbnails a little closer, "↑ Previous" / "↓ Next" labels
+     so the vertical "flip through" direction stays readable
+   - left column aligned to the image: breadcrumb on the image's top edge,
+     "01 / 07" on its bottom edge, index in between */
+@media (min-width: 781px) {
+  body.works-page .works-shell {
+    --work-main-width: min(60vw, 980px, calc(177.78dvh - 590px)) !important;
+    --cw-gap: clamp(20px, 2vw, 32px);
+    --cw-preview-w: clamp(96px, 10vw, 150px);
+  }
+
+  body.works-page .work-stage {
+    top: calc(50% - var(--work-main-width) * 0.28125) !important;
+    left: calc(50% - var(--work-main-width) / 2) !important;
+  }
+
+  body.works-page .work-copy {
+    position: absolute !important;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + clamp(22px, 3.4vh, 40px));
+    margin: 0 !important;
+  }
+
+  body.works-page .work-preview {
+    left: calc(100% + var(--cw-gap)) !important;
+  }
+
+  body.works-page .work-preview--previous [data-preview-label]::before { content: "↑ "; }
+  body.works-page .work-preview--next [data-preview-label]::before { content: "↓ "; }
+
+  body.works-page .works-label {
+    top: calc(50% - var(--work-main-width) * 0.28125 - 4px) !important;
+  }
+
+  /* left column spans exactly the image height:
+     crumb on the image's top edge … "01 / 07" on its bottom edge */
+  body.works-page .works-progress {
+    --cw-img-h: calc(var(--work-main-width) * 0.5625);
+    top: calc(50% - var(--cw-img-h) / 2 + 56px) !important;
+    height: calc(var(--cw-img-h) - 56px) !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    transform: none !important;
+  }
+
+  body.works-page .works-index {
+    min-height: 0 !important;
+    height: 100%;
+    align-content: center;
+  }
+
+  body.works-page .works-progress__range {
+    margin-top: 0 !important;
+    align-self: end;
+    line-height: 1;
+  }
+
+  body.works-page .works-progress__line {
+    height: auto !important;
+    align-self: stretch;
+  }
+
+}
+
+/* Narrow laptops / iPad landscape: keep the side columns clear of the centred image */
+@media (min-width: 781px) and (max-width: 1180px) {
+  body.works-page .works-shell {
+    --work-main-width: min(56vw, calc(177.78dvh - 590px)) !important;
+  }
+
+  body.works-page .works-label {
+    max-width: calc(22vw - var(--page-edge, 56px));
+  }
+
+  body.works-page .works-index__button:not(.is-active)::after {
+    display: none;
+  }
+}
