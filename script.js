@@ -3534,3 +3534,163 @@ setupAboutNavGlass();
   window.addEventListener("resize", fit, { passive: true });
   wide.addEventListener?.("change", fit);
 })();
+
+/* Snow Dome · The Outcome (2026-11-30): abstract dome instead of photos.
+   The dome outline draws itself when it scrolls into view, the miniature city
+   appears, small lights twinkle and snow drifts inside. Pauses off-screen. */
+(function setupSnowOutcomeVisual() {
+  const wrap = document.querySelector("[data-snow-outcome-visual]");
+  const canvas = wrap && wrap.querySelector("canvas");
+  const ctx = canvas && canvas.getContext("2d");
+  if (!ctx) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const seed = (n) => { const v = Math.sin(n * 91.345) * 47453.5453; return v - Math.floor(v); };
+  let w = 0, h = 0, dpr = 1, start = 0, visible = false, raf = 0, last = 0;
+  let flakes = [], lights = [], buildings = [];
+
+  const layout = () => {
+    const r = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = Math.max(1, Math.round(r.width));
+    h = Math.max(1, Math.round(r.height));
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cx = w / 2, ground = h * 0.84, R = Math.min(w * 0.36, h * 0.74);
+    // miniature city: a row of small houses and towers under the dome
+    buildings = [];
+    const count = 15;
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      const x = cx - R * 0.78 + t * R * 1.56;
+      const edge = 1 - Math.pow(Math.abs(t - 0.5) * 2, 2); // taller toward the centre
+      const bw = R * (0.055 + seed(i) * 0.04);
+      const bh = R * (0.07 + edge * 0.22 + seed(i + 7) * 0.08);
+      buildings.push({ x, bw, bh, roof: seed(i + 3) > 0.45 });
+    }
+    lights = Array.from({ length: 34 }, (_, i) => {
+      const b = buildings[i % buildings.length];
+      return {
+        x: b.x + (seed(i + 11) - 0.5) * b.bw * 0.8,
+        y: ground - seed(i + 13) * b.bh * 0.9 - 3,
+        phase: seed(i + 17) * Math.PI * 2,
+        speed: 0.6 + seed(i + 19) * 1.2,
+      };
+    });
+    flakes = Array.from({ length: 90 }, (_, i) => ({
+      a: seed(i + 31) * Math.PI,            // angle inside the half-disc
+      d: Math.sqrt(seed(i + 37)) * 0.96,    // distance from centre (0–1 of radius)
+      size: 0.8 + seed(i + 41) * 1.8,
+      fall: 0.012 + seed(i + 43) * 0.03,
+      sway: seed(i + 47) * Math.PI * 2,
+    }));
+    return { cx, ground, R };
+  };
+  let geo = layout();
+
+  const ease = (t) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
+
+  const draw = (now) => {
+    const t = reduce ? 10 : (now - start) / 1000;
+    const { cx, ground, R } = geo;
+    ctx.clearRect(0, 0, w, h);
+
+    // ground line
+    ctx.strokeStyle = "rgba(31, 28, 25, 0.16)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - R * 1.25, ground + 0.5);
+    ctx.lineTo(cx + R * 1.25, ground + 0.5);
+    ctx.stroke();
+
+    // dome outline draws from both feet to the top
+    const pd = ease(t / 1.6);
+    ctx.strokeStyle = "rgba(85, 121, 194, 0.42)";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(cx, ground, R, Math.PI, Math.PI + (Math.PI / 2) * pd);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, ground, R, 0, -(Math.PI / 2) * pd, true);
+    ctx.stroke();
+    // a faint inner reflection arc
+    ctx.strokeStyle = `rgba(85, 121, 194, ${0.12 * pd})`;
+    ctx.beginPath();
+    ctx.arc(cx, ground, R * 0.92, Math.PI * 1.12, Math.PI * 1.42);
+    ctx.stroke();
+
+    // miniature city fades in
+    const pc = ease((t - 1.0) / 1.2);
+    if (pc > 0) {
+      ctx.strokeStyle = `rgba(31, 28, 25, ${0.28 * pc})`;
+      ctx.lineWidth = 0.9;
+      buildings.forEach((b) => {
+        const x0 = b.x - b.bw / 2, x1 = b.x + b.bw / 2, top = ground - b.bh;
+        ctx.beginPath();
+        ctx.moveTo(x0, ground);
+        ctx.lineTo(x0, top);
+        if (b.roof) ctx.lineTo(b.x, top - b.bw * 0.55);
+        ctx.lineTo(x1, top);
+        ctx.lineTo(x1, ground);
+        ctx.stroke();
+      });
+    }
+
+    // lights twinkle
+    const pl = ease((t - 1.8) / 1.0);
+    if (pl > 0) {
+      lights.forEach((l) => {
+        const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * l.speed + l.phase));
+        const a = pl * tw;
+        const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, 7);
+        g.addColorStop(0, `rgba(92, 132, 210, ${0.35 * a})`);
+        g.addColorStop(1, "rgba(92, 132, 210, 0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(l.x - 7, l.y - 7, 14, 14);
+        ctx.fillStyle = `rgba(63, 105, 190, ${0.85 * a})`;
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // snow drifting inside the dome
+    const ps = ease((t - 2.2) / 1.4);
+    if (ps > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, ground, R - 2, Math.PI, 0);
+      ctx.closePath();
+      ctx.clip();
+      flakes.forEach((f, i) => {
+        const fallY = ((t * f.fall + seed(i + 53)) % 1);           // 0 top → 1 ground
+        const x = cx + Math.cos(f.a) * R * f.d + Math.sin(t * 0.6 + f.sway) * 6;
+        const y = ground - R * (1 - fallY) * 0.98;
+        ctx.fillStyle = `rgba(150, 178, 228, ${0.55 * ps})`;
+        ctx.beginPath();
+        ctx.arc(x, y, f.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+  };
+
+  const loop = (now) => {
+    if (!visible) { raf = 0; return; }
+    if (now - last > 30) { draw(now); last = now; }   // ~30 fps is plenty for drifting snow
+    raf = requestAnimationFrame(loop);
+  };
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      visible = e.isIntersecting;
+      if (visible && !start) start = performance.now();
+      if (visible && !raf && !reduce) raf = requestAnimationFrame(loop);
+      if (visible && reduce) draw(performance.now());
+    });
+  }, { threshold: 0.2 });
+  io.observe(canvas);
+
+  window.addEventListener("resize", () => { geo = layout(); draw(performance.now()); }, { passive: true });
+  draw(performance.now());
+})();

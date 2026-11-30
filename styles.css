@@ -8638,3 +8638,35 @@ body.is-projects .mix-transition * {
 .about-copy > p + p {
   margin-top: 1.05em !important;
 }
+
+/* Snow Dome · The Outcome without photos (2026-11-30)
+   Professional projects are shown through abstract motion only (images on
+   request): a line-drawn dome over a miniature city, lights and drifting snow. */
+.snow-outcome-visual {
+  position: relative;
+  margin: 0;
+}
+
+.snow-outcome-visual canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.snow-outcome-visual figcaption {
+  margin-top: 14px;
+  text-align: center;
+  color: rgba(31, 28, 25, 0.52);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 780px) {
+  .snow-outcome-visual {
+    margin-top: 42px;
+  }
+
+  .snow-outcome-visual canvas {
+    aspect-ratio: 4 / 3;
+  }
+}
