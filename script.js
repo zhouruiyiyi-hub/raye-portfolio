@@ -3172,14 +3172,48 @@ function renderMobileWorksList(container, works) {
     if (target > 0 && cards[target]) cards[target].scrollIntoView({ block: "center" });
     else toFirstWork();
   };
+  // iOS Safari scrolls the list back to the last work by itself ~60ms after
+  // load, after our scrollTo (seen with ?diag on a real iPhone, 2026-11-30).
+  // For a short window, undo any scroll the visitor did not make, with snapping
+  // paused so Safari cannot snap it back again.
+  const holdAtFirstWork = (ms = 1600) => {
+    const until = performance.now() + ms;
+    root.style.scrollSnapType = "none";
+    const release = () => {
+      window.removeEventListener("scroll", guard);
+      root.style.scrollSnapType = "";
+      diagLog?.("hold released");
+    };
+    let released = false;
+    const guard = () => {
+      if (released) return;
+      if (userMoved || performance.now() > until) { released = true; release(); return; }
+      if (window.scrollY > 2) { diagLog?.("hold: undo native scroll"); toFirstWork(); }
+    };
+    const everyFrame = () => { guard(); if (!released) requestAnimationFrame(everyFrame); };
+    window.addEventListener("scroll", guard, { passive: true });
+    requestAnimationFrame(everyFrame);
+    const poll = window.setInterval(() => { guard(); if (released) window.clearInterval(poll); }, 100);
+    window.setTimeout(() => {
+      if (!released && !userMoved && window.scrollY > 2) toFirstWork();
+      guard();
+      if (!released) { released = true; release(); }
+    }, ms + 20);
+  };
+  const startsAtFirstWork = arrivedFresh || navType !== "back_forward";
+  if (startsAtFirstWork) holdAtFirstWork();
   requestAnimationFrame(placeStart);
   window.addEventListener("load", placeStart, { once: true });
   // iOS Safari may show the list straight from its page cache (no reload, old
   // scroll position). If we got here through a link, go back to 01 anyway.
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted || !takeFreshFlag()) return;
+    userMoved = false;
+    ["touchstart", "wheel", "keydown"].forEach((type) =>
+      window.addEventListener(type, () => { userMoved = true; }, { once: true, passive: true })
+    );
     toFirstWork();
-    requestAnimationFrame(toFirstWork);
+    holdAtFirstWork();
   });
 
   // Track the work in view
