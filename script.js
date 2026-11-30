@@ -1,5 +1,8 @@
 /* Pages inside ja/ (and later zh/) set <html data-root="../"> so script-built image paths still resolve. 2026-11-30 */
 const SITE_ROOT = document.documentElement.dataset.root || "";
+/* Japanese pages: works that have a Japanese name (only Rite of Rain → 祈雨). 2026-11-30 */
+const IS_JA = document.documentElement.lang === "ja";
+const workName = (name) => (IS_JA && name === "Rite of Rain" ? "祈雨" : name);
 const body = document.body;
 const homeView = document.querySelector("[data-home-view]");
 const homeSurface = document.querySelector(".home-surface");
@@ -759,7 +762,7 @@ const setupWorkSwitcher = () => {
   const works = [
     {
       id: "rite-of-rain",
-      title: "Rite of Rain",
+      title: workName("Rite of Rain"),
       meta: "2025 - kinetic installation / rain-making apparatus",
       image: SITE_ROOT + "assets/rite-of-rain/cover.jpg",
       href: "project-display.html",
@@ -3452,7 +3455,7 @@ setupHeadroom();
 function setupCaseEndNav() {
   const file = window.location.pathname.split("/").pop() || "";
   const creative = [
-    ["project-display.html", "Rite of Rain", "rite-of-rain"],
+    ["project-display.html", workName("Rite of Rain"), "rite-of-rain"],
     ["project-reflection.html", "Reflection", "reflection"],
     ["project-due-to.html", "DUE TO", "due-to"],
     ["project-paper-cube.html", "Paper Cube", "paper-cube"],
