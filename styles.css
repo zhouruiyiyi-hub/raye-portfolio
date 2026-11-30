@@ -8501,3 +8501,181 @@ body.is-projects .mix-transition * {
     display: none;
   }
 }
+
+/* Projects glass menu on every subpage (2026-11-30)
+   Same dropdown as the home page: hover "Projects" to jump straight to
+   Creative Works or Professional Experience. The section you are in is marked.
+   Desktop / trackpad only — on phones and touch screens "Projects" stays a
+   plain link to the Projects page. */
+.artwork-menu--sub .nav-trigger.is-current {
+  opacity: 1;
+}
+
+.artwork-menu--sub .nav-trigger.is-current::after {
+  transform: scaleX(0);
+}
+
+.artwork-menu--sub:hover .nav-trigger.is-current::after,
+.artwork-menu--sub:focus-within .nav-trigger.is-current::after {
+  transform: scaleX(1);
+}
+
+/* invisible bridge so the menu doesn't close while the pointer crosses the gap */
+.glass-menu::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -16px;
+  height: 16px;
+}
+
+.glass-menu__group > a[aria-current] span,
+.glass-menu__group > a[aria-current] strong {
+  color: var(--ink, #1f1c19);
+}
+
+.glass-menu__group > a[aria-current] strong::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 0 0.18em 0.6em;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+  vertical-align: middle;
+}
+
+@media (max-width: 780px), (hover: none) {
+  .artwork-menu--sub .glass-menu {
+    display: none !important;
+  }
+}
+
+/* Readability pass, desktop (2026-11-30)
+   Small labels were 10–11px and as faint as ~30–45% ink. Lift them to at least
+   12px and ~55–65% ink, keeping the same hierarchy (titles > body > labels). */
+@media (min-width: 781px) {
+  /* top navigation + wordmark: 46% → ~60% */
+  .wordmark,
+  .nav-links > a,
+  .nav-trigger {
+    opacity: 0.8;
+  }
+
+  /* footer links: 38% → ~56% */
+  .site-footer a {
+    opacity: 0.9;
+  }
+
+  /* breadcrumbs: link part 38% → ~56% */
+  .site-crumb a {
+    opacity: 0.9;
+  }
+
+  /* work pages: Year / Medium / Format, Focus / Method labels */
+  body.case-page .case-meta dt,
+  body.case-page .case-spec-list dt {
+    color: rgba(31, 28, 25, 0.6) !important;
+    opacity: 1 !important;
+  }
+
+  /* image captions */
+  body.case-page figcaption {
+    color: rgba(31, 28, 25, 0.62) !important;
+    opacity: 1 !important;
+  }
+
+  /* section tabs "01 Overview …": numbers */
+  body.case-page .case-section-nav span {
+    color: rgba(31, 28, 25, 0.56) !important;
+    opacity: 1 !important;
+  }
+
+  /* end-of-page "Back to / Next work" labels */
+  .case-end-nav small {
+    font-size: 12px !important;
+    color: rgba(31, 28, 25, 0.6) !important;
+    opacity: 1 !important;
+  }
+
+  /* Creative Works index */
+  body.works-page .works-progress__range {
+    font-size: 12px !important;
+    color: rgba(31, 28, 25, 0.62) !important;
+  }
+
+  body.works-page .work-preview {
+    opacity: 0.85 !important;
+  }
+
+  body.works-page .work-preview span {
+    color: rgba(31, 28, 25, 0.68) !important;
+  }
+
+  body.works-page .works-hint {
+    color: rgba(31, 28, 25, 0.52) !important;
+  }
+
+  /* Professional Experience index */
+  .professional-index-entry span {
+    color: rgba(31, 28, 25, 0.58) !important;
+  }
+
+  .professional-index-entry em {
+    color: rgba(31, 28, 25, 0.64) !important;
+  }
+
+  /* Projects view category list */
+  .category-link span,
+  .category-link em {
+    color: rgba(31, 28, 25, 0.6) !important;
+  }
+}
+
+/* About: the four paragraphs read as separate thoughts again (2026-11-30) */
+.about-copy > p + p {
+  margin-top: 1.05em !important;
+}
+
+/* Home page views on one grid, desktop (2026-11-30)
+   Projects, About and Contact share the same two columns: left text starts at
+   the page edge (56px, same as the nav), right column starts on one line.
+   (The home cover title keeps its own, deliberately inset position.) */
+@media (min-width: 781px) {
+  .contact-view {
+    grid-template-columns: minmax(220px, 0.58fr) minmax(340px, 1fr) !important;
+    gap: clamp(28px, 7vw, 96px) !important;
+  }
+
+  .contact-intro {
+    padding-left: 0 !important;
+  }
+
+  .about-heading {
+    margin-left: 0 !important;
+  }
+
+  .about-reading {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+}
+
+/* two columns only where there is room; 781–1024px keeps its stacked layout */
+@media (min-width: 1025px) {
+  .about-reading {
+    /* same split as the Projects grid, measured from the window (not the
+       scroll area), so a visible scrollbar can't shift the photo's left edge */
+    grid-template-columns: calc((100vw - 2 * var(--page-edge, 56px) - clamp(28px, 7vw, 96px)) * 0.3671) minmax(340px, 1fr) !important;
+    gap: clamp(28px, 7vw, 96px) !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .about-image {
+    max-width: 685px;
+    justify-self: start !important;
+  }
+}
