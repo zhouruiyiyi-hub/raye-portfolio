@@ -725,6 +725,12 @@ const setupPageTransitions = () => {
       clearHistoryForegroundOverrides();
       internalPageTransitioning = true;
 
+      // Opening Creative Works from a link = a fresh visit: start at work 01, even if
+      // iOS Safari shows its cached copy of the list (2026-11-30). Back keeps position.
+      if (/personal-works\.html$/.test(destination.pathname) && !destination.searchParams.has("work")) {
+        try { window.sessionStorage.setItem("works-fresh", "1"); } catch (error) {}
+      }
+
       if (reduceMotion === false) {
         const transitionMode = supportsCrossDocumentViewTransitions ? "view" : "fallback";
         try {
@@ -3114,17 +3120,34 @@ function renderMobileWorksList(container, works) {
   ["touchstart", "wheel", "keydown"].forEach((type) =>
     window.addEventListener(type, () => { userMoved = true; }, { once: true, passive: true })
   );
+  const takeFreshFlag = () => {
+    let fresh = false;
+    try {
+      fresh = window.sessionStorage.getItem("works-fresh") === "1";
+      window.sessionStorage.removeItem("works-fresh");
+    } catch (error) {}
+    return fresh;
+  };
+  const toFirstWork = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  const arrivedFresh = takeFreshFlag();
   const placeStart = () => {
     if (userMoved) return;
     let target = 0;
-    if (navType === "back_forward") {
+    if (!arrivedFresh && navType === "back_forward") {
       try { target = Number(window.sessionStorage.getItem(lastWorkKey)) || 0; } catch (error) {}
     }
     if (target > 0 && cards[target]) cards[target].scrollIntoView({ block: "center" });
-    else window.scrollTo(0, 0);
+    else toFirstWork();
   };
   requestAnimationFrame(placeStart);
   window.addEventListener("load", placeStart, { once: true });
+  // iOS Safari may show the list straight from its page cache (no reload, old
+  // scroll position). If we got here through a link, go back to 01 anyway.
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted || !takeFreshFlag()) return;
+    toFirstWork();
+    requestAnimationFrame(toFirstWork);
+  });
 
   // Track the work in view
   const setActive = (i) => {
