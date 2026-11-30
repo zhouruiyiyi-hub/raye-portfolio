@@ -8740,3 +8740,18 @@ html[lang="ja"] .nb {
     opacity: 0.62;
   }
 }
+
+/* Japanese project summaries: Baskerville size reads heavy in Mincho; a step smaller,
+   and avoid a lone word on the last line. (2026-11-30) */
+html[lang="ja"] .case-summary,
+html[lang="ja"] .snow-intro-description {
+  font-size: clamp(15px, 1.12vw, 18px);
+  line-height: 2;
+  letter-spacing: 0.03em;
+  text-wrap: pretty;
+}
+html[lang="ja"] .case-meta dd,
+html[lang="ja"] .case-spec-list dd {
+  letter-spacing: 0.02em;
+  line-height: 1.8;
+}
