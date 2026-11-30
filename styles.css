@@ -8679,3 +8679,126 @@ body.is-projects .mix-transition * {
     justify-self: start !important;
   }
 }
+
+/* Site footer, one quiet system for every scrolling page (2026-11-30)
+   space before it · a thin line on the page edges · one row:
+   RAYE ZHOU | Creative Works, Professional Experience, About, Contact | email, Back to top
+   · a fine print row · and a faint, still pigment wash echoing the home colour field */
+.site-footer--full {
+  position: relative;
+  isolation: isolate;
+  display: block !important;
+  margin-top: clamp(96px, 14vh, 168px);
+  padding: 30px var(--page-edge, 56px) 26px !important;
+  color: rgba(31, 28, 25, 0.66);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.site-footer--full::before {
+  content: "";
+  position: absolute;
+  inset: -60px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 90% at 6% 118%, rgba(168, 221, 235, 0.42), transparent 70%),
+    radial-gradient(ellipse 32% 80% at 52% 128%, rgba(245, 215, 185, 0.36), transparent 70%),
+    radial-gradient(ellipse 34% 90% at 96% 120%, rgba(238, 195, 213, 0.38), transparent 70%);
+}
+
+.site-footer--full::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--page-edge, 56px);
+  right: var(--page-edge, 56px);
+  height: 1px;
+  background: rgba(31, 28, 25, 0.12);
+}
+
+.site-footer--full a {
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.86;
+  transition: opacity 0.25s ease;
+}
+
+.site-footer--full a:hover,
+.site-footer--full a:focus-visible {
+  opacity: 1;
+}
+
+.site-footer__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px 32px;
+}
+
+.site-footer__name {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.site-footer__links,
+.site-footer__end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px clamp(18px, 2.4vw, 32px);
+}
+
+.site-footer__fine {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: clamp(34px, 5vh, 48px);
+  color: rgba(31, 28, 25, 0.5);
+  font-size: 12px;
+}
+
+/* inside the About view: same width as on other pages (the view has its own edge padding) */
+.site-footer--in-view {
+  margin-left: calc(-1 * var(--page-edge, 56px));
+  margin-right: calc(-1 * var(--page-edge, 56px));
+  margin-bottom: calc(-1 * clamp(30px, 5vw, 64px));
+}
+
+/* the small fixed link row on the home page is not needed on About any more */
+body.is-about > .site-footer {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Creative Works on desktop is a one-screen page: no footer there */
+@media (min-width: 781px) {
+  body.works-page .site-footer--full {
+    display: none !important;
+  }
+}
+
+@media (max-width: 780px) {
+  .site-footer--full {
+    margin-top: 88px;
+    padding: 26px var(--page-edge, 28px) 24px !important;
+    font-size: 13px;
+  }
+
+  .site-footer__row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .site-footer__links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 20px;
+  }
+
+  .site-footer__fine {
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 30px;
+  }
+}

@@ -2964,6 +2964,15 @@ setupWorkSwitcher();
 setupKineticCasePage();
 setupSnowDomePage();
 
+// Footer inside the About view (2026-11-30): "Back to top" scrolls that view, not the page
+document.querySelectorAll("[data-view-top]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    const view = link.closest(".about-view");
+    if (view) view.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+  });
+});
+
 document.querySelectorAll("[data-back-top]").forEach((link) => {
   link.addEventListener("click", (event) => {
     event.preventDefault();
