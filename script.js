@@ -3711,3 +3711,20 @@ setupAboutNavGlass();
     link.setAttribute("href", hash && hash !== "#home" ? href + hash : href);
   }, true);
 })();
+
+/* Process sections with one photo (ME&WE, Observed.): on desktop the photo's right edge
+   lines up with the right edge of the Concept text just above it. 2026-11-30 (Raye) */
+(function alignSingleProcessPhoto() {
+  const group = document.querySelector(".case-process-images--single");
+  const text = document.querySelector("#concept .case-text-block");
+  if (!group || !text) return;
+  const align = () => {
+    group.style.marginRight = "";
+    if (window.innerWidth < 1025) return;
+    const gap = Math.round(group.getBoundingClientRect().right - text.getBoundingClientRect().right);
+    if (gap > 0) group.style.marginRight = gap + "px";
+  };
+  align();
+  window.addEventListener("load", align);
+  window.addEventListener("resize", align, { passive: true });
+})();
